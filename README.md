@@ -140,6 +140,14 @@ USB 连着时相机处于 service mode，实时取景被挂起，LUT 采样根�
 
 读源码建议顺序：`src/look_menu.c`（纯逻辑，无相机依赖）→ `src/look_ui.c`（Sony widget 浮层）→ `src/native_ui_load_payload_a7c.c`（一次性 loader）→ `boot/zvc-boot-a7c-look.sh`（开机时序）。
 
+## 已知问题
+
+全部 issue 登记在 [`ISSUES.md`](ISSUES.md)（编号 `A7C-0xx`，可直接当 GitHub issue 标题）。装不上、点了没反应、开机卡死，先查那里；定位手法在 [`docs/06-troubleshooting.md`](docs/06-troubleshooting.md)。
+
+按严重度：**P0** 阻断（装不上/装坏）· **P1** 设计限制（RAM-only、需轻触、拔线才见）· **P2** 工程维护 · **P3** 授权。
+
+最需要提前知道的三条：没有救砖通道（A7C-005）、开机自启有过一次整机冻死（A7C-006）、`install.py` 尚未实机端到端验证（A7C-007）。
+
 ## 校验下载完整性
 
 ```
