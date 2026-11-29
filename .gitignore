@@ -1,12 +1,17 @@
+# 构建产物（由 src/build_look_ui.py 生成，不入库）
 build/
+*.o
+*.req.tmp
+
+# 本地产物
 pull/
-vendor/
 __pycache__/
 *.pyc
-*.o
-*.elf
-*.unstripped.so
-*.req
-req-*.req
-!dist/*.req
-.dbg.bin
+.venv/
+venv/
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
