@@ -1,0 +1,12 @@
+build/
+pull/
+vendor/
+__pycache__/
+*.pyc
+*.o
+*.elf
+*.unstripped.so
+*.req
+req-*.req
+!dist/*.req
+.dbg.bin
