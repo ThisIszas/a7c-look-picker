@@ -160,7 +160,7 @@ USB 连着时相机处于 service mode，实时取景被挂起，LUT 采样根�
 cc8bc5de7c0db6a613d11c8b2556f6ad621f3a865814607bc5153db853649963  vendor/zvc_fl4.ko
 44cf951401996c313be43f75b3a5bf2eab92df3d52857ad8b0bcbfe3bb09ca74  vendor/zvc_all_sel1.elf
 32437212723e892abbeb5e04fca09b8dee4c0da10f1eeaa94143057fff30adf4  vendor/a7c-look-guard.elf
-fe9a1dda24ba56d54435b246a30fbbddee8aebd1cb88cbc339fb6d1811a639c7  dist/a7c-look-ui2.so
+d3e047ef44203a19d83d5b2a3ca2f48e048a20e136ef587efdd5d94ccfa11d93  dist/a7c-look-ui2.so
 4f6d1149170cad8e15d7ade4d1658622af2e396c492861c02edd746661e26fa3  dist/payload.bin
 ```
 
@@ -182,4 +182,4 @@ fe9a1dda24ba56d54435b246a30fbbddee8aebd1cb88cbc339fb6d1811a639c7  dist/a7c-look-
 
 ## English
 
-A native on-camera LOOK picker overlay for the Sony **ILCE-7C (FW 2.00)**. Long-press MENU for 2 s to summon a 640×480 dark card listing 18 looks; tapping a row immediately pushes the slot to `zvc_fl4_a7c.ko`. Runs from RAM only — nothing in the firmware image is modified, and a cold boot wipes it. Requires the ported kernel module and the RAM loader injector from [A6400 Extra-Menu](https://github.com/PCIEARIA/A6400-Extra-Menu). No verified brick-recovery path exists for this body: use at your own risk.
+A native on-camera LOOK picker overlay for the Sony **ILCE-7C (FW 2.00)**. Long-press MENU for 2 s to summon a 152 px strip on the left listing 18 looks (7 per page, 3 pages) with prev/next/exit keys; tapping a row immediately pushes the slot to `zvc_fl4_a7c.ko`. The overlay files live in `/setting/zvc` on internal flash and are re-injected into `im.elf` from RAM at every boot, so nothing in the firmware image is modified and a firmware reflash or factory reset wipes the install. Requires the ported kernel module and the RAM loader injector from [A6400 Extra-Menu](https://github.com/PCIEARIA/A6400-Extra-Menu). No verified brick-recovery path exists for this body: use at your own risk.
