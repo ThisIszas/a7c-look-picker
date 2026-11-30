@@ -1,0 +1,50 @@
+stage: open
+driver default_timeout -> 3000
+driver default_timeout -> 3000
+driver default_timeout -> 3000
+driver default_timeout -> 3000
+setTerminalEnable(True) FAILED: GenericUsbException()
+open returned; swallowed errs: ['setTerminalEnable(True): GenericUsbException()']
+---- open() (115780 io) ----
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+    R  ep=1 n=0 0.00s
+failed: True seq: 1
+stage: FileControl read /version.txt

@@ -1,0 +1,12 @@
+opening service session (no terminal enable)
+camera: SonySenserCamera dev: TolerantSenserDevice
+step 1: read /version.txt over FileControl
+  -> b'39119_05.2021111501' 0.03s
+step 2: read the module now on the body
+  got 9364 bytes md5=838a986a65cda53928eb47c7e8558994 -> C:\Users\z\Doubao\chats\2026-11-27\new-chat\a7c-look-picker\backups\a7c-look-ui2.so.before-20261201-001426
+step 3: write a7c-look-ui2.so 9364 8cfa59b3430629c65e2c95a7e05c3540
+  writeFile returned
+step 4: read back and compare
+  got 9364 bytes md5=8cfa59b3430629c65e2c95a7e05c3540
+  MATCH
+done

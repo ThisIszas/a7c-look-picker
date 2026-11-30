@@ -1,0 +1,72 @@
+stage: open
+device created; driver = pmca.usb.driver.generic.MscBbbDriver
+device created; driver = pmca.usb.driver.generic.MscBbbDriver
+  W  ep=? n=516 0.00s head=ff fe 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  W  ep=? n=516 0.00s head=ff fe 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  R  ep=? n=516 0.00s
+  R  ep=? n=516 0.00s
+  W  ep=? n=516 0.00s head=ff fc 00 00 01 db 4b b1 e9 8e 6c 03 22 bc 0b d2
+  W  ep=? n=516 0.00s head=ff fc 00 00 01 db 4b b1 e9 8e 6c 03 22 bc 0b d2
+  R  ep=? n=516 0.00s
+  R  ep=? n=516 0.00s
+  W  ep=? n=516 0.00s head=ff fe 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  W  ep=? n=516 0.00s head=ff fe 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  R  ep=? n=516 0.00s
+  R  ep=? n=516 0.00s
+  W  ep=? n=516 0.00s head=ff fc 00 00 01 b8 02 f6 4f d0 62 23 f8 ee 71 d7
+  W  ep=? n=516 0.00s head=ff fc 00 00 01 b8 02 f6 4f d0 62 23 f8 ee 71 d7
+  R  ep=? n=516 0.00s
+  R  ep=? n=516 0.00s
+  W  ep=? n=516 0.00s head=ff fe 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  W  ep=? n=516 0.00s head=ff fe 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  R  ep=? n=516 0.00s
+  R  ep=? n=516 0.00s
+  W  ep=? n=516 0.00s head=ff fc 00 00 01 99 1b b9 39 f1 f5 a7 65 d3 da 4c
+  W  ep=? n=516 0.00s head=ff fc 00 00 01 99 1b b9 39 f1 f5 a7 65 d3 da 4c
+  R  ep=? n=516 0.00s
+  R  ep=? n=516 0.00s
+  W  ep=? n=516 0.00s head=ff fa 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  W  ep=? n=516 0.00s head=ff fa 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  R  ep=? n=516 0.00s
+  R  ep=? n=516 0.00s
+device created; driver = pmca.usb.driver.generic.GenericUsbDriver
+device created; driver = pmca.usb.driver.generic.GenericUsbDriver
+  W  ep=? n=516 0.00s head=ff fe 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  W  ep=? n=516 0.00s head=ff fe 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  R  ep=? n=516 0.00s
+  R  ep=? n=516 0.00s
+  W  ep=? n=516 0.00s head=ff fc 00 00 01 b9 b0 a8 4b 04 b9 d9 4e 8e 4f ad
+  W  ep=? n=516 0.00s head=ff fc 00 00 01 b9 b0 a8 4b 04 b9 d9 4e 8e 4f ad
+  R  ep=? n=516 0.00s
+  R  ep=? n=516 0.00s
+  W  ep=? n=516 0.00s head=ff fe 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  W  ep=? n=516 0.00s head=ff fe 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  R  ep=? n=516 0.00s
+  R  ep=? n=516 0.00s
+  W  ep=? n=516 0.00s head=ff fc 00 00 01 82 1e fa 86 03 76 33 ae 2b 19 d9
+  W  ep=? n=516 0.00s head=ff fc 00 00 01 82 1e fa 86 03 76 33 ae 2b 19 d9
+  R  ep=? n=516 0.00s
+  R  ep=? n=516 0.00s
+  W  ep=? n=516 0.00s head=ff fe 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  W  ep=? n=516 0.00s head=ff fe 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  R  ep=? n=516 0.00s
+  R  ep=? n=516 0.00s
+  W  ep=? n=516 0.00s head=ff fc 00 00 01 df a3 de a5 35 7f b0 ac 68 13 ac
+  W  ep=? n=516 0.00s head=ff fc 00 00 01 df a3 de a5 35 7f b0 ac 68 13 ac
+  R  ep=? n=516 0.00s
+  R  ep=? n=516 0.00s
+  W  ep=? n=516 0.00s head=ff fa 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  W  ep=? n=516 0.00s head=ff fa 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  R  ep=? n=516 0.00s
+  R  ep=? n=516 0.00s
+  W! ep=? n=17 0.00s GenericUsbException args=() cause=None ctx=USBError(None, b'libusb0-dll:err [_usb_reap_async] reaping request failed, win error: \xc1\xac\xb5\xbd\xcf\xb5\xcd\xb3\xc9\xcf\xb5\xc4\xc9\xe8\xb1\xb8\xc3\xbb\xd3\xd0\xb7\xa2\xbb\xd3\xd7\xf7\xd3\xc3\xa1\xa3\r\n\n')
+  W! ep=? n=17 0.00s GenericUsbException args=() cause=None ctx=USBError(None, b'libusb0-dll:err [_usb_reap_async] reaping request failed, win error: \xc1\xac\xb5\xbd\xcf\xb5\xcd\xb3\xc9\xcf\xb5\xc4\xc9\xe8\xb1\xb8\xc3\xbb\xd3\xd0\xb7\xa2\xbb\xd3\xd7\xf7\xd3\xc3\xa1\xa3\r\n\n')
+setTerminalEnable(True) FAILED: GenericUsbException args=()
+open returned
+
+driver: GenericUsbDriver
+  attrs: ['backend', 'epIn', 'epOut', 'read', 'write']
+  epIn = [129, 131]
+  epOut = [2, 4]
+failed flag: True seq: 1
+total io: 58

@@ -1,0 +1,24 @@
+﻿opening service session (no terminal enable)
+Using drivers libusb-MSC, libusb-MTP, libusb-vendor-specific
+Looking for Sony devices
+
+Querying mass storage device
+Sony DSC is a camera in mass storage mode
+
+Switching to service mode
+
+Waiting for camera to switch...
+Found a camera in service mode
+Authenticating
+camera: SonySenserCamera dev: TolerantSenserDevice
+step 1: read /version.txt over FileControl
+  -> b'39119_05.2021111501' 0.03s
+step 2: read the module now on the body
+  got 9368 bytes md5=11c22a4c96ad4659019124d0ef19587a -> C:\Users\z\Doubao\chats\2026-11-27\new-chat\a7c-look-picker\backups\a7c-look-ui2.so.before-20261130-234704
+step 3: write a7c-look-ui2.so 9364 b4e1c28138c2e628ebebee7a10dc8b05
+  writeFile returned
+step 4: read back and compare
+  got 9364 bytes md5=b4e1c28138c2e628ebebee7a10dc8b05
+  MATCH
+Done
+done

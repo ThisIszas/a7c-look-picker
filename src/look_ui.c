@@ -70,14 +70,15 @@ static int lay_slot(int slot) {
 static struct {
     void *system, *keys, *layer, *ticker, *ticker_layer;
     void *background, *card_border, *card_panel, *header_accent, *header_divider;
-    void *panels[6], *accents[6], *labels[10], *page_btn, *close_btn, *toggle_btn;
+    void *panels[LOOK_VISIBLE + 3], *accents[LOOK_VISIBLE];
+    void *labels[LOOK_VISIBLE + 8];
     uint32_t layer_id, ticker_layer_id, tid, started, last_tick, ticks, last_menu, last_touch;
     int attached, running;
     int touch_tracking;      /* 1 = tracking a press */
     int touch_row;
     uintptr_t vtable[42];
     struct look_menu menu;
-    char texts[10][80];
+    char texts[LOOK_VISIBLE + 8][88];
     ctor_fn widget_ctor, panel_ctor, label_ctor;
     layer_id_fn set_layer;
     position_fn set_position;
@@ -126,8 +127,30 @@ static int resolve(void) {
     return 0;
 }
 
-static void place(void *w, int label, int x, int y, int width, int height) {
-    const float xy[2] = {(float)x, (float)y};
+/* Touch trace: appended to a file so the host can read it over FileControl,
+ * which needs no service terminal. Capped so it can never grow unbounded. */
+#define TRACE_PATH "/setting/zvc/look-touch.log"
+#define O_WRONLY_CREAT_APPEND 0x441  /* O_WRONLY | O_CREAT | O_APPEND */
+
+static int trace_fd = -2;
+static unsigned trace_lines;
+
+static void trace_event(int state, int x, int y) {
+    if (trace_lines >= 240) return;
+    if (trace_fd == -2) {
+        trace_fd = (int)syscall(SYS_open, TRACE_PATH, O_WRONLY_CREAT_APPEND, 0644);
+        trace_lines = 0;
+    }
+    if (trace_fd < 0) return;
+    char buf[64];
+    int n = snprintf(buf, sizeof buf, "s=%d x=%d y=%d v=%d t=%d b=%d p=%d\n",
+                     state, (int)x, (int)y, ui.menu.visible, ui.menu.touching,
+                     ui.menu.btn, ui.menu.page);
+    if (n > 0) syscall(SYS_write, trace_fd, buf, (unsigned)n);
+    trace_lines++;
+}
+
+static void place(void *w, int label, int x, int y, int width, int height) {    const float xy[2] = {(float)x, (float)y};
     ui.set_position(w, xy);
     (label ? ui.label_size : ui.panel_size)(w, (float)width, (float)height);
 }
@@ -147,76 +170,97 @@ static void *make(int label) {
     return p;
 }
 
-static const unsigned char C_BG[4] = {8, 10, 14, 148};
-static const unsigned char C_BORDER[4] = {84, 92, 106, 224};
-static const unsigned char C_CARD[4] = {18, 22, 29, 230};
+static const unsigned char C_BG[4] = {6, 8, 11, 236};
+static const unsigned char C_BORDER[4] = {54, 62, 74, 210};
+static const unsigned char C_CARD[4] = {6, 8, 11, 232};
+static const unsigned char C_CELL[4] = {19, 23, 30, 234};
+static const unsigned char C_CELL_SEL[4] = {30, 36, 46, 238};
+static const unsigned char C_CELL_PRESSED[4] = {234, 114, 36, 245};
 static const unsigned char C_ACCENT[4] = {234, 106, 28, 255};
 static const unsigned char C_DIV[4] = {58, 66, 78, 200};
-static const unsigned char C_ROW[4] = {30, 36, 46, 226};
-static const unsigned char C_ROW_ACTIVE[4] = {58, 44, 24, 236};
-static const unsigned char C_ROW_PRESSED[4] = {234, 114, 36, 245};
-static const unsigned char C_PILL[4] = {42, 49, 62, 232};
-static const unsigned char C_PILL_PRESSED[4] = {92, 104, 122, 248};
-static const unsigned char C_ORANGE[4] = {234, 140, 42, 255};
-static const unsigned char C_MUTED[4] = {68, 76, 90, 200};
+static const unsigned char C_MUTED[4] = {68, 76, 90, 190};
+
+/* One row of the left strip: index -> text, truncated to fit the cell. */
+static void strip_text(char *dst, size_t cap, int index) {
+    const char *name = index < LOOK_COUNT ? look_name(index) : "关闭 Look";
+    if (!name) { dst[0] = 0; return; }
+    snprintf(dst, cap, "%s", name);
+}
 
 static void draw(void) {
     const struct look_menu *m = &ui.menu;
-    place(ui.background, 0, 0, 0, 640, 480);
-    ui.set_color(ui.background, C_BG);
-    place(ui.card_border, 0, 54, 34, 532, 412);
-    ui.set_color(ui.card_border, C_BORDER);
-    place(ui.card_panel, 0, 56, 36, 528, 408);
-    ui.set_color(ui.card_panel, C_CARD);
-    place(ui.header_accent, 0, 56, 36, 528, 4);
-    ui.set_color(ui.header_accent, C_ACCENT);
-    place(ui.header_divider, 0, 76, 86, 488, 1);
-    ui.set_color(ui.header_divider, C_DIV);
+    int top = look_menu_top(m);
+    int cur = m->sel > 0 ? m->sel - 1 : LOOK_COUNT;
+    int btn_lab = 2 + LOOK_VISIBLE;
 
-    const char *current = m->sel > 0 ? look_name(m->sel - 1) : "關閉";
-    snprintf(ui.texts[0], sizeof ui.texts[0], "LOOK %d/%d | %s | 槽 %d",
-             m->page + 1, LOOK_PAGES, current, m->sel);
-    place(ui.labels[0], 1, 76, 48, 488, 34);
+    /* left strip: the only opaque area — everything right of it stays clear */
+    place(ui.background, 0, 0, 0, STRIP_X1, 480);
+    ui.set_color(ui.background, C_BG);
+    place(ui.card_border, 0, STRIP_X1 - 2, 0, 2, 480);
+    ui.set_color(ui.card_border, C_BORDER);
+
+    /* bottom bar, aligned with the strip's right edge */
+    place(ui.card_panel, 0, STRIP_X1, 444, 640 - STRIP_X1, 36);
+    ui.set_color(ui.card_panel, C_CARD);
+
+    /* header: title above the orange rule, then the current name */
+    snprintf(ui.texts[0], sizeof ui.texts[0], "创意 LOOK");
+    place(ui.labels[0], 1, STRIP_X1 + 16, 8, 120, 26);
     ui.set_text(ui.labels[0], ui.texts[0]);
 
-    for (int row = 0; row < LOOK_ROWS; row++) {
-        int index = m->page * LOOK_ROWS + row;
-        int y = 98 + row * 54, w = 488, h = 46;
-        int active = index < LOOK_COUNT && m->sel == index + 1;
-        const unsigned char *color = C_ROW;
-        if (m->selected == row) color = C_ROW_PRESSED;
-        else if (active) color = C_ROW_ACTIVE;
-        place(ui.panels[row], 0, 76, y, w, h);
-        ui.set_color(ui.panels[row], color);
-        place(ui.accents[row], 0, 76, y, 5, h);
-        ui.set_color(ui.accents[row], active ? C_ORANGE : C_MUTED);
-        if (index < LOOK_COUNT)
-            snprintf(ui.texts[row + 1], sizeof ui.texts[0], "%02d  %s",
-                     index + 1, look_name(index));
-        else if (index == LOOK_COUNT)
-            snprintf(ui.texts[row + 1], sizeof ui.texts[0], "關閉 Look（回原廠）");
-        else
-            ui.texts[row + 1][0] = 0;
-        place(ui.labels[row + 1], 1, 76 + 22, y + 8, w - 38, h - 14);
-        ui.set_text(ui.labels[row + 1], ui.texts[row + 1]);
+    place(ui.header_accent, 0, STRIP_X1 + 16, 40, 54, 3);
+    ui.set_color(ui.header_accent, C_ACCENT);
+    place(ui.header_divider, 0, STRIP_X1 + 16, 76, 640 - STRIP_X1 - 32, 1);
+    ui.set_color(ui.header_divider, C_DIV);
+
+    if (m->sel > 0)
+        snprintf(ui.texts[1], sizeof ui.texts[1], "%02d  %s", m->sel, look_name(m->sel - 1));
+    else
+        snprintf(ui.texts[1], sizeof ui.texts[1], "Look 已关闭");
+    place(ui.labels[1], 1, STRIP_X1 + 16, 50, 300, 24);
+    ui.set_text(ui.labels[1], ui.texts[1]);
+
+    /* eight strip rows for the current page */
+    for (int row = 0; row < LOOK_VISIBLE; row++) {
+        int index = top + row;
+        int y = STRIP_Y0 + row * STRIP_STEP;
+        int pressed = m->selected == row;
+        int is_cur = index == cur;
+        place(ui.panels[row], 0, 8, y, STRIP_X1 - 20, STRIP_CELL_H);
+        ui.set_color(ui.panels[row], pressed ? C_CELL_PRESSED : (is_cur ? C_CELL_SEL : C_CELL));
+        place(ui.accents[row], 0, 8, y, 4, STRIP_CELL_H);
+        ui.set_color(ui.accents[row], is_cur ? C_ACCENT : C_MUTED);
+        strip_text(ui.texts[row + 2], sizeof ui.texts[row + 2], index);
+        place(ui.labels[row + 2], 1, 22, y + 8, STRIP_X1 - 42, 24);
+        ui.set_text(ui.labels[row + 2], ui.texts[row + 2]);
     }
 
-    place(ui.toggle_btn, 0, 76, 386, 150, 42);
-    ui.set_color(ui.toggle_btn, m->selected == 5 ? C_PILL_PRESSED : C_PILL);
-    place(ui.labels[6], 1, 92, 392, 120, 30);
-    ui.set_text(ui.labels[6], m->sel ? "Look 開" : "Look 關");
+    /* paging + exit, under the strip */
+    place(ui.panels[LOOK_VISIBLE + 0], 0, BTN_PREV_X0, BTN_PREV_Y0,
+          BTN_PREV_X1 - BTN_PREV_X0, BTN_PREV_Y1 - BTN_PREV_Y0);
+    ui.set_color(ui.panels[LOOK_VISIBLE + 0], m->btn == 1 ? C_CELL_PRESSED : C_CELL);
+    place(ui.labels[btn_lab + 0], 1, BTN_PREV_X0 + 44, BTN_PREV_Y0 + 9, 64, 24);
+    ui.set_text(ui.labels[btn_lab + 0], "上一页");
 
-    place(ui.close_btn, 0, 238, 386, 150, 42);
-    ui.set_color(ui.close_btn, m->selected == 6 ? C_PILL_PRESSED : C_PILL);
-    place(ui.labels[7], 1, 254, 392, 120, 30);
-    ui.set_text(ui.labels[7], "關閉");
+    place(ui.panels[LOOK_VISIBLE + 1], 0, BTN_NEXT_X0, BTN_NEXT_Y0,
+          BTN_NEXT_X1 - BTN_NEXT_X0, BTN_NEXT_Y1 - BTN_NEXT_Y0);
+    ui.set_color(ui.panels[LOOK_VISIBLE + 1], m->btn == 2 ? C_CELL_PRESSED : C_CELL);
+    place(ui.labels[btn_lab + 1], 1, BTN_NEXT_X0 + 44, BTN_NEXT_Y0 + 9, 64, 24);
+    ui.set_text(ui.labels[btn_lab + 1], "下一页");
 
-    place(ui.page_btn, 0, 400, 386, 164, 42);
-    ui.set_color(ui.page_btn, m->selected == 7 ? C_PILL_PRESSED : C_PILL);
-    snprintf(ui.texts[8], sizeof ui.texts[8], "下頁 %d/%d",
-             ((m->page + 1) % LOOK_PAGES) + 1, LOOK_PAGES);
-    place(ui.labels[8], 1, 414, 392, 136, 30);
-    ui.set_text(ui.labels[8], ui.texts[8]);
+    place(ui.panels[LOOK_VISIBLE + 2], 0, BTN_EXIT_X0, BTN_EXIT_Y0,
+          BTN_EXIT_X1 - BTN_EXIT_X0, BTN_EXIT_Y1 - BTN_EXIT_Y0);
+    ui.set_color(ui.panels[LOOK_VISIBLE + 2], m->btn == 3 ? C_CELL_PRESSED : C_CELL_SEL);
+    place(ui.labels[btn_lab + 2], 1, BTN_EXIT_X0 + 48, BTN_EXIT_Y0 + 25, 60, 24);
+    ui.set_text(ui.labels[btn_lab + 2], "离开");
+
+    /* hint line on the bottom bar: three blocks, evenly spaced */
+    place(ui.labels[btn_lab + 3], 1, STRIP_X1 + 20, 450, 96, 24);
+    ui.set_text(ui.labels[btn_lab + 3], "点选项目");
+    place(ui.labels[btn_lab + 4], 1, STRIP_X1 + 150, 450, 110, 24);
+    ui.set_text(ui.labels[btn_lab + 4], "选中即生效");
+    place(ui.labels[btn_lab + 5], 1, STRIP_X1 + 296, 450, 180, 24);
+    ui.set_text(ui.labels[btn_lab + 5], "半按快门激活预览");
 }
 
 static void show(int active) {
@@ -254,17 +298,18 @@ int a7c_look_attach_v1(void *system, unsigned tid) {
     ui.card_panel = make(0);
     ui.header_accent = make(0);
     ui.header_divider = make(0);
-    ui.page_btn = make(0);
-    ui.close_btn = make(0);
-    ui.toggle_btn = make(0);
     if (!ui.background || !ui.card_border || !ui.card_panel || !ui.header_accent ||
-        !ui.header_divider || !ui.page_btn || !ui.close_btn || !ui.toggle_btn) return -5;
-    for (int i = 0; i < 6; i++) {
+        !ui.header_divider) return -5;
+    for (int i = 0; i < LOOK_VISIBLE; i++) {
         ui.panels[i] = make(0);
         ui.accents[i] = make(0);
         if (!ui.panels[i] || !ui.accents[i]) return -5;
     }
-    for (int i = 0; i < 10; i++) {
+    for (int i = LOOK_VISIBLE; i < LOOK_VISIBLE + 3; i++) {
+        ui.panels[i] = make(0);
+        if (!ui.panels[i]) return -5;
+    }
+    for (int i = 0; i < LOOK_VISIBLE + 8; i++) {
         ui.labels[i] = make(1);
         if (!ui.labels[i]) return -5;
     }
@@ -318,6 +363,7 @@ static void tick(void *self) {
     if ((uint32_t)state != ui.last_touch) {
         ui.last_touch = (uint32_t)state;
         if (ui.menu.visible && (state == 5 || state == 6)) {
+            trace_event(state, x, y);
             a7c_look_dbg_v1[1]++;
             a7c_look_dbg_v1[2] = (uint32_t)(ui.menu.selected + 1);
             unsigned change = look_menu_touch(&ui.menu, state == 5 ? 1 : 0, x, y);

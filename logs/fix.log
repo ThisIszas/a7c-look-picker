@@ -1,0 +1,5 @@
+stage: open
+  setTerminalEnable(True) FAILED: GenericUsbException () ctx=(None, b'libusb0-dll:err [_usb_reap_async] reaping request failed, win error: \xc1\xac\xb5\xbd\xcf\xb5\xcd\xb3\xc9\xcf\xb5\xc4\xc9\xe8\xb1\xb8\xc3\xbb\xd3\xd0\xb7\xa2\xbb\xd3\xd7\xf7\xd3\xc3\xa1\xa3\r\n\n')
+open returned; epOut=[2, 4] epIn=[129, 131]
+stage: settle 2.0 s
+stage: retry after settle

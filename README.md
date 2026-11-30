@@ -102,16 +102,18 @@ USB 连着时相机处于 service mode，实时取景被挂起，LUT 采样根�
 
 ## 18 档槽位
 
+档名按上游原始标识显示（代号 + 中文），见 `docs/04-kernel-protocol.md` 槽位表。
+
 | 槽 | 名称 | 上游槽名 | | 槽 | 名称 | 上游槽名 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 冷調標準 | zv1m2-st | | 10 | ClassicNeg | ClassicNeg |
-| 2 | 通透人像 | zv1m2-pt | | 11 | NostalgicNeg | NostalgicNeg |
-| 3 | 中性負片 | zv1m2-nt | | 12 | Astia | Astia |
-| 4 | 膠片暖調 | zv1m2-fl | | 13 | **Velvia** | Velvia |
-| 5 | 電影清冷 | sony-fl2 | | 14 | ProNegHi | ProNegHi |
-| 6 | 電影暖調(預設) | sony-fl3 | | 15 | ProNegStd | ProNegStd |
-| 7 | zv1m2-in | zv1m2-in | | 16 | Provia | Provia |
-| 8 | zv1m2-sh | zv1m2-sh | | 17 | GR_Positive | GR_Positive |
+| 1 | ST 标准 | zv1m2-st | | 10 | ClassicNeg | ClassicNeg |
+| 2 | PT 人像 | zv1m2-pt | | 11 | NostalgicNeg | NostalgicNeg |
+| 3 | NT 中性 | zv1m2-nt | | 12 | Astia | Astia |
+| 4 | FL 胶片 | zv1m2-fl | | 13 | Velvia | Velvia |
+| 5 | FL2 | sony-fl2 | | 14 | ProNegHi | ProNegHi |
+| 6 | FL3 | sony-fl3 | | 15 | ProNegStd | ProNegStd |
+| 7 | IN 即刻 | zv1m2-in | | 16 | Provia | Provia |
+| 8 | SH 高调 | zv1m2-sh | | 17 | GR_Positive | GR_Positive |
 | 9 | ClassicChrome | ClassicChrome | | 18 | GR_Negative | GR_Negative |
 
 `槽 0` = 关闭 look，回到原厂成像。

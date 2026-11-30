@@ -1,0 +1,19 @@
+﻿stage: open
+Using drivers libusb-MSC, libusb-MTP, libusb-vendor-specific
+Looking for Sony devices
+
+Querying mass storage device
+Sony DSC is a camera in mass storage mode
+
+Switching to service mode
+
+Waiting for camera to switch...
+Found a camera in service mode
+Authenticating
+Done
+  returned in 3.30s
+  epOut=[2, 4] epIn=[129, 131]
+stage: clearHalt
+  failed in 0.00s: USBError (None, b'libusb0-dll:err [clear_halt] could not clear halt, ep 0x02, win error: \xc9\xe8\xb1\xb8\xb2\xbb\xca\xb6\xb1\xf0\xb4\xcb\xc3\xfc\xc1\xee\xa1\xa3\r\n') ctx=None
+stage: enable
+WATCHDOG: stuck at stage 'enable' for 15s -- exiting
