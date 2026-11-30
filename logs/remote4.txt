@@ -1,0 +1,4 @@
+﻿5810d03 Update README with battery and plugin loading info
+343c619 Update README.md
+c27ea4c Add files via upload
+db07566 Update README.md

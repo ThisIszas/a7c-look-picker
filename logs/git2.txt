@@ -1,0 +1,2 @@
+﻿origin	https://github.com/harrisonzhenghanyu-web/a7c-look-picker.git (fetch)
+origin	https://github.com/harrisonzhenghanyu-web/a7c-look-picker.git (push)

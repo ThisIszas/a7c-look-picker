@@ -1,0 +1,15 @@
+﻿git : To https://github.com/harrisonzhenghanyu-web/a7c-look-picker.git
+所在位置 行:1 字符: 67
++ ... ok-picker"; git push origin HEAD:main --follow-tags *> logs\push.txt  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (To https://gith...look-picker.git:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ * [new tag]         v2.0 -> v2.0
+ ! [rejected]        HEAD -> main (fetch first)
+error: failed to push some refs to 'https://github.com/harrisonzhenghanyu-web/a7c-look-picker.git'
+hint: Updates were rejected because the remote contains work that you do not
+hint: have locally. This is usually caused by another repository pushing to
+hint: the same ref. If you want to integrate the remote changes, use
+hint: 'git pull' before pushing again.
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.

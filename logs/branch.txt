@@ -1,0 +1,8 @@
+﻿## main
+?? logs/branch.txt
+?? logs/fetch.txt
+?? logs/git1.txt
+?? logs/git2.txt
+?? logs/git3.txt
+?? logs/push.txt
+?? logs/remote_log.txt

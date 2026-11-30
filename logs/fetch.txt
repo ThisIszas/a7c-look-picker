@@ -1,0 +1,8 @@
+﻿git : fatal: unable to access 'https://github.com/harrisonzhenghanyu-web/a7c-look-picker.git/': Failed to connect to gi
+thub.com:443 after 21091 ms: Could not connect to server
+所在位置 行:1 字符: 67
++ ... hat\a7c-look-picker"; git fetch origin *> logs\fetch.txt 2>&1; git lo ...
++                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (fatal: unable t...nnect to server:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

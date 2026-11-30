@@ -1,0 +1,89 @@
+﻿ .gitignore                                         |  17 -
+ CHANGELOG.md                                       |  76 ---
+ ISSUES.md                                          | 235 -------
+ README.md                                          |  37 +-
+ VERSIONS.md                                        |  93 ---
+ a7c-look-picker/CHANGELOG.md                       |  44 ++
+ a7c-look-picker/LICENSE                            |  73 +++
+ a7c-look-picker/NOTICE                             |  51 ++
+ a7c-look-picker/README.md                          | 171 +++++
+ a7c-look-picker/boot/zvc-boot-a7c-look.sh          |  37 ++
+ a7c-look-picker/boot/zvc-boot-original.sh          |  12 +
+ .../dist/a7c-look-ui2.so                           | Bin
+ a7c-look-picker/dist/payload.bin                   | Bin 0 -> 416 bytes
+ a7c-look-picker/dist/req-check.req                 | Bin 0 -> 448 bytes
+ a7c-look-picker/dist/req-install.req               | Bin 0 -> 448 bytes
+ a7c-look-picker/dist/req-remove.req                | Bin 0 -> 448 bytes
+ a7c-look-picker/docs/01-architecture.md            | 144 +++++
+ a7c-look-picker/docs/02-build.md                   |  78 +++
+ a7c-look-picker/docs/03-install.md                 | 118 ++++
+ a7c-look-picker/docs/04-kernel-protocol.md         | 108 ++++
+ a7c-look-picker/docs/05-verified.md                |  78 +++
+ a7c-look-picker/docs/06-troubleshooting.md         |  77 +++
+ a7c-look-picker/docs/07-ui-spec.md                 |  47 ++
+ a7c-look-picker/docs/evidence/a7c-look-boot.log    |  45 ++
+ a7c-look-picker/docs/images/ui-layout.svg          |  65 ++
+ a7c-look-picker/install.py                         | 232 +++++++
+ a7c-look-picker/src/build_look_ui.py               | 143 +++++
+ a7c-look-picker/src/look_menu.c                    | 140 ++++
+ a7c-look-picker/src/look_menu.h                    |  35 +
+ a7c-look-picker/src/look_ui.c                      | 333 ++++++++++
+ a7c-look-picker/src/native_ui_load_payload_a7c.c   |  70 ++
+ a7c-look-picker/tools/a7c_lookctl.py               | 207 ++++++
+ a7c-look-picker/tools/make_request.py              |  18 +
+ a7c-look-picker/tools/verify_dist.py               |  81 +++
+ a7c-look-picker/vendor/README.md                   |  30 +
+ a7c-look-picker/vendor/a7c-look-guard.elf          | Bin 0 -> 17468 bytes
+ a7c-look-picker/vendor/zvc_all_sel1.elf            | Bin 0 -> 40960 bytes
+ a7c-look-picker/vendor/zvc_fl4.ko                  | Bin 0 -> 14252 bytes
+ backups/a7c-look-ui2.so.before-20261130-231106     | Bin 9308 -> 0 bytes
+ backups/a7c-look-ui2.so.before-20261130-232711     | Bin 9316 -> 0 bytes
+ backups/a7c-look-ui2.so.before-20261130-234704     | Bin 9368 -> 0 bytes
+ backups/a7c-look-ui2.so.before-20261130-235347     | Bin 9364 -> 0 bytes
+ backups/a7c-look-ui2.so.before-20261201-000333     | Bin 9364 -> 0 bytes
+ backups/a7c-look-ui2.so.before-20261201-001426     | Bin 9364 -> 0 bytes
+ dist/a7c-look-ui2.so                               | Bin 9364 -> 9304 bytes
+ docs/08-native-menu-feasibility.md                 | 238 -------
+ docs/images/look-page-2.0-mock.png                 | Bin 28085 -> 0 bytes
+ logs/chan.log                                      |  50 --
+ logs/deploy_stdout.txt                             |  24 -
+ logs/deploy_v12.out                                |  24 -
+ logs/deploy_v13.out                                |  24 -
+ logs/deploy_v13b.out                               |  24 -
+ logs/fileonly.log                                  |  12 -
+ logs/fileonly.out                                  |  24 -
+ logs/fix.log                                       |   5 -
+ logs/fix.out                                       |  17 -
+ logs/fix2.log                                      |   7 -
+ logs/fix2.out                                      |  19 -
+ logs/inspect.log                                   |  84 ---
+ logs/inspect.out                                   |  96 ---
+ logs/inspect2.out                                  |  96 ---
+ logs/read_file.log                                 | 193 ------
+ logs/read_one.out                                  |   3 -
+ logs/read_touch.out                                | 129 ----
+ logs/run.out                                       |  62 --
+ logs/usb.log                                       |  72 ---
+ logs/usb.out                                       |  84 ---
+ src/look_menu.c                                    | 136 ++--
+ src/look_menu.h                                    |  34 +-
+ src/look_ui.c                                      | 712 ++++++++++-----------
+ src/native_ui_load_payload_a7c.c                   | 140 ++--
+ tools/deploy_fileonly.py                           | 108 ----
+ tools/deploy_tolerant.py                           | 228 -------
+ tools/deploy_v11.py                                |  67 --
+ tools/inspect_files.py                             |  81 ---
+ tools/menu_hook_kit.py                             | 134 ----
+ tools/mock_look_page.py                            |  56 --
+ tools/probe_chan.py                                | 137 ----
+ tools/probe_chan2.py                               | 167 -----
+ tools/probe_enable.py                              | 107 ----
+ tools/probe_fix.py                                 | 141 ----
+ tools/probe_fix2.py                                | 134 ----
+ tools/probe_term.py                                |  37 --
+ tools/probe_term2.py                               |  62 --
+ tools/probe_term3.py                               |  68 --
+ tools/probe_usb.py                                 | 151 -----
+ tools/read_one.py                                  |  43 --
+ tools/restore_fileonly.py                          |  59 --
+ 88 files changed, 2931 insertions(+), 4053 deletions(-)

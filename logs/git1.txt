@@ -1,0 +1,1 @@
+﻿362b7cb v2.0: paged strip UI, full-width prev/next/exit keys, upstream look names, simplified copy

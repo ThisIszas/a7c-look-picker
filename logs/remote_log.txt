@@ -1,0 +1,9 @@
+﻿git : fatal: ambiguous argument 'origin/main': unknown revision or path not in the working tree.
+所在位置 行:1 字符: 108
++ ... h.txt 2>&1; git log --oneline origin/main -3 *> logs\remote_log.txt 2 ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (fatal: ambiguou...e working tree.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Use '--' to separate paths from revisions, like this:
+'git <command> [<revision>...] -- [<file>...]'

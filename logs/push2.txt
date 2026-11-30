@@ -1,0 +1,12 @@
+﻿git : remote: 
+所在位置 行:1 字符: 100
++ ... i in 1..5){ git push origin HEAD:refs/heads/v2.0 *> logs\push2.txt 2> ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (remote: :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+remote: Create a pull request for 'v2.0' on GitHub by visiting:        
+remote:      https://github.com/harrisonzhenghanyu-web/a7c-look-picker/pull/new/v2.0        
+remote: 
+To https://github.com/harrisonzhenghanyu-web/a7c-look-picker.git
+ * [new branch]      HEAD -> v2.0
