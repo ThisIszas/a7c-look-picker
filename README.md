@@ -92,7 +92,7 @@
 
 **0. 前置**（只做一次）
 
-- Python 3.9+，以及 Sony PMCA 工具链（`zve10_senser.py` / `zve10_common.py`，见 [zv-e10-toolkit](https://github.com/diegobermudez/zv-e10-toolkit)），把它的目录告诉脚本：
+- Python 3.9+，以及 Sony PMCA 工具链（`zve10_senser.py` / `zve10_common.py`，见 [zv-e10-toolkit](https://github.com/dino2048/zv-e10-toolkit)），把它的目录告诉脚本：
   ```bash
   export A7C_TOOLKIT_HOST=/path/to/zv-e10-toolkit     # Windows: $env:A7C_TOOLKIT_HOST="C:\path\to\zv-e10-toolkit"
   ```
