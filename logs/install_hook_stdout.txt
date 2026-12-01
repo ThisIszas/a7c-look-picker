@@ -1,0 +1,31 @@
+﻿opening service session (no terminal enable)
+Using drivers libusb-MSC, libusb-MTP, libusb-vendor-specific
+Looking for Sony devices
+
+Querying mass storage device
+Sony DSC is a camera in mass storage mode
+
+Switching to service mode
+
+Waiting for camera to switch...
+Found a camera in service mode
+Authenticating
+hook to install: 45428 B sha256 f2fd27f779169337…
+step 1: read what is on the body now
+  /etc/a6400-autoexec.so: 45428 B sha256 f2fd27f779169337… → C:\Users\z\Doubao\chats\2026-11-27\new-chat\a7c-look-picker\backups\hook\a6400-autoexec.so.before-20261201-152119
+  /etc/ld.so.preload: 23 B → C:\Users\z\Doubao\chats\2026-11-27\new-chat\a7c-look-picker\backups\hook\ld.so.preload.before-20261201-152119
+      | /etc/a6400-autoexec.so
+  hook 已在机身里且字节一致；仍然重写一遍，用来验证 /etc 可写、路径通
+step 2: write the hook
+  ✓ 读回 45428 B，sha256 一致
+step 3: preload 里已经有这一行，跳过写入
+
+装好了。下一步：
+  1) 拔 USB（插着时取景被挂起，看不到效果）
+  2) 拔电池 10 秒 → 装回开机（真正断电才会重新跑钩子）
+  3) 等 30 秒–1 分钟（别按 MENU、别戳屏幕）
+  4) 半按快门 → 轻触屏幕一次 → 长按 MENU 2 秒
+
+验证是否真的自启：python tools/check_hook.py
+Done
+done

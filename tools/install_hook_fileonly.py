@@ -116,18 +116,18 @@ def complete(camera):
     text = old_preload.decode("utf-8", "replace")
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
     if PRELOAD_LINE in lines:
-        log("step 3: preload 里已经有这一行，跳过写入")
+        log("step 3: preload 已有这一行；仍然重写一遍校验，确认 /etc/ld.so.preload 可写")
     else:
         lines.append(PRELOAD_LINE)
-        new_preload = ("\n".join(lines) + "\n").encode("utf-8")
-        log(f"step 3: write preload  ({len(lines)} 行)")
-        camera.writeFile(PRELOAD_REMOTE, new_preload)
-        back = read(camera, PRELOAD_REMOTE).decode("utf-8", "replace")
-        if PRELOAD_LINE not in back:
-            log("  ✗ preload 读回不含目标行！")
-            log("     回滚：python tools/remove_hook_fileonly.py --restore")
-            return
-        log("  ✓ preload 读回一致")
+    new_preload = ("\n".join(lines) + "\n").encode("utf-8")
+    log(f"step 3: write preload  ({len(lines)} 行)")
+    camera.writeFile(PRELOAD_REMOTE, new_preload)
+    back = read(camera, PRELOAD_REMOTE).decode("utf-8", "replace")
+    if PRELOAD_LINE not in back:
+        log("  ✗ preload 读回不含目标行！")
+        log("     回滚：python tools/remove_hook_fileonly.py")
+        return
+    log("  ✓ preload 读回一致")
 
     log("")
     log("装好了。下一步：")

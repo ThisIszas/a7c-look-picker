@@ -1,0 +1,15 @@
+﻿[main 8d28941] feat(boot): vendor the working boot hook (boot/hook/) + install/remove/check tools
+ 16 files changed, 474 insertions(+), 24 deletions(-)
+ create mode 100644 backups/hook/a6400-autoexec.so
+ create mode 100644 boot/hook/README.md
+ create mode 100644 boot/hook/a6400-autoexec.so
+ create mode 100644 boot/hook/ld.so.preload
+ create mode 100644 logs/add7.txt
+ create mode 100644 logs/commit6.txt
+ create mode 100644 logs/hook_probe.log
+ create mode 100644 logs/probe_hook_stdout.txt
+ create mode 100644 logs/push8.txt
+ create mode 100644 logs/pyc2.txt
+ create mode 100644 tools/install_hook_fileonly.py
+ create mode 100644 tools/probe_hook.py
+ create mode 100644 tools/remove_hook_fileonly.py
