@@ -1,0 +1,6 @@
+﻿[main 740b175] docs: restore demo photos (18-look family, NC cat) and add post-boot 30-60s wait guidance
+ 5 files changed, 35 insertions(+), 1 deletion(-)
+ create mode 100644 docs/images/demo-cat-nc.jpg
+ create mode 100644 docs/images/demo-family.jpg
+ create mode 100644 docs/images/demo-incamera.jpg
+Updated tag 'v2.0' (was 0005a6d)

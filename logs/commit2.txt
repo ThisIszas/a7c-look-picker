@@ -1,0 +1,19 @@
+﻿[main c0806ab] docs: v2.0 README layout, status table and refreshed page mock
+ 19 files changed, 213 insertions(+), 32 deletions(-)
+ create mode 100644 logs/add2.txt
+ create mode 100644 logs/anc.txt
+ create mode 100644 logs/branch.txt
+ create mode 100644 logs/diffremote.txt
+ create mode 100644 logs/fetch.txt
+ create mode 100644 logs/fetch2.txt
+ create mode 100644 logs/fetch3.txt
+ create mode 100644 logs/git1.txt
+ create mode 100644 logs/git2.txt
+ create mode 100644 logs/git3.txt
+ create mode 100644 logs/lsremote.txt
+ create mode 100644 logs/mock.txt
+ create mode 100644 logs/push.txt
+ create mode 100644 logs/push2.txt
+ create mode 100644 logs/remote4.txt
+ create mode 100644 logs/remote_log.txt
+Updated tag 'v2.0' (was 93d2dce)

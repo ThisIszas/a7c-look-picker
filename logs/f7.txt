@@ -1,0 +1,17 @@
+﻿git : fatal: unable to access 'https://github.com/harrisonzhenghanyu-web/a7c-look-picker.git/': Failed to connect to gi
+thub.com:443 after 21135 ms: Could not connect to server
+所在位置 行:1 字符: 100
++ ... oreach($i in 1..5){ git fetch origin main *> logs\f7.txt 2>&1; if($LA ...
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (fatal: unable t...nnect to server:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+git : fatal: ambiguous argument 'FETCH_HEAD': unknown revision or path not in the working tree.
+所在位置 行:1 字符: 227
++ ...  "fetch_ok=$ok"; git log --oneline -1 FETCH_HEAD *>> logs\f7.txt 2>&1
++                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (fatal: ambiguou...e working tree.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Use '--' to separate paths from revisions, like this:
+'git <command> [<revision>...] -- [<file>...]'

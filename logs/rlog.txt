@@ -1,0 +1,11 @@
+﻿0005a6d docs: README hash and persistence wording for v2.0
+c0806ab docs: v2.0 README layout, status table and refreshed page mock
+362b7cb v2.0: paged strip UI, full-width prev/next/exit keys, upstream look names, simplified copy
+5810d03 Update README with battery and plugin loading info
+76bd700 v0.1.2: ISSUES.md - consolidated issue register
+343c619 Update README.md
+c27ea4c Add files via upload
+1ca2c55 v0.1.1: vendor binaries + one-command install.py
+db07566 Update README.md
+c2fefce a7c-look-picker: native LOOK overlay for Sony ILCE-7C FW 2.00
+3a82455 Add files via upload

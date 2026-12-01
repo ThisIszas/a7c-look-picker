@@ -1,0 +1,8 @@
+﻿git : warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+所在位置 行:1 字符: 67
++ ... 7\new-chat\a7c-look-picker"; git add -A *> logs\add2.txt 2>&1; git co ...
++                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warning: in the... Git touches it:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: in the working copy of 'tools/mock_look_page.py', LF will be replaced by CRLF the next time Git touches it

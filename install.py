@@ -93,6 +93,32 @@ def preflight_camera(lc):
     return cam, pid
 
 
+def check_boot_hook(cam):
+    """本插件不自带开机钩子——只替换 /setting/zvc/zvc-boot.sh。
+
+    真正让它开机执行的是 A6400/film runtime 那套装上的钩子
+    (/etc/a6400-autoexec.so + /etc/ld.so.preload 一行)。没有钩子的新机
+    装完能"当下生效"，但重启后不会自启，这里必须当场说清楚。
+    """
+    preload = cam.sh("cat /etc/ld.so.preload 2>/dev/null || echo __none__").strip()
+    hook = cam.sh("test -f /etc/a6400-autoexec.so && echo yes || echo no").strip()
+    disabled = cam.sh("test -e /tmp/disable_hook && echo yes || echo no").strip()
+
+    if hook == "yes" or "autoexec" in preload:
+        line("✓ 检测到已有的开机钩子（A6400/film 那套装过），zvc-boot.sh 会被开机调用")
+        if disabled == "yes":
+            line("! 但 /tmp/disable_hook 存在 → 本次开机不会自启，删掉它再重启")
+        return True
+
+    line("! 这台机上没有开机钩子：本插件不自带钩子，只替换 /setting/zvc/zvc-boot.sh。")
+    line("  后果：现在能用，但**重启后不会自启**（长按 MENU 无反应，需手动跑一次脚本）")
+    line("  两个办法：")
+    line("   a) 先装 A6400/film runtime 那套的 hook（build_autoexec_hook.py + --install-hook）")
+    line("   b) 每次开机手动执行：/setting/zvc/zvc-boot.sh")
+    line("  详情见 README「前置：这台机上必须先有开机钩子」。")
+    return False
+
+
 def upload_all(cam):
     for src, dst in FILES:
         cam.put(ROOT / src, dst)
@@ -150,7 +176,8 @@ def do_autostart(cam):
         line("  · 已存在 zvc-boot.sh.bak，不再覆盖（保留最早的原厂备份）")
     cam.sh(f"chmod 755 {DEST}/zvc-boot.sh")
     cam.sh("sync")
-    line("✓ 开机自启已挂上（每次开机自动：insmod 模块 → 装 18 档目录 → 摘旧 loader → 装本 loader）")
+    line("✓ /setting/zvc/zvc-boot.sh 已就位并 chmod 755")
+    line("  注意：它能否在开机时被执行，取决于机身已有的钩子（见上面「前置：开机钩子」）")
 
 
 def do_status(cam):
@@ -200,6 +227,9 @@ def main() -> int:
 
         step(1, 3, "写入相机 /setting/zvc")
         upload_all(cam)
+
+        line("\n[前置] 开机钩子")
+        check_boot_hook(cam)
 
         step(2, 3, "只读自检")
         do_check(cam)

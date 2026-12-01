@@ -10,6 +10,22 @@
 
 ## P0・阻断级：会让人装不上，或装坏
 
+### A7C-000 仓库不自带开机钩子：新机装完不会自启 `OPEN`
+
+**现象**：在从未装过 A6400 Extra-Menu / ZV-E10-Custom-LUT 那套的机身上跑完 `install.py`，当下可用（浮层能长按唤出、点选生效），但**冷启动后长按 MENU 无反应**，`/setting/zvc/` 里文件都在、`look-touch.log` 也还是旧的。
+
+**原因**：`install.py` 的「挂开机自启」只做 `cp zvc-boot.sh → .bak` + `chmod 755`，**从不写入任何东西让它在开机时被执行**。真正调用 `/setting/zvc/zvc-boot.sh` 的是上游钩子：`/etc/ld.so.preload` 一行 → `/etc/a6400-autoexec.so`（由机身 `/usr/lib/libAK8975.so` 用上游 `tools/build_autoexec_hook.py` 改出，部署时 `--install-hook`）。作者本人的机身早年装过 film runtime，所以这套插件一直「搭在别人的钩子上」。
+
+`boot/zvc-boot-original.sh` 末行是 `/tmp/zvc_sel0.elf`，即为该钩子体系留下的原脚本备份。
+
+**影响**：干净机身 = 装完能试用一次，重启后失效；用户很容易误判为「插件坏了 / 写坏了机身」。
+
+**对策**
+
+- 已加 `tools/check_hook.py`（FileControl 只读）与 `install.py` 的 `check_boot_hook()`：逐条读 `/etc/ld.so.preload`、`/etc/a6400-autoexec.so`、`/setting/zvc/zvc-boot.sh`、`/tmp/disable_hook` 并在缺失时明确警告。
+- README 已加「前置：这台机上必须先有开机钩子」章节，写明链路与两条替代路径。
+- **未做**：把钩子安装（`build_autoexec_hook.py` + `--install-hook`）收编进本仓库。风险在 `/etc` 与 `/tmp` 共用 `/dev/nflasha10` 同 inode，误删即把钩子一起删掉，写坏 `/etc` 普通重启救不回来，须单独实机验证后再发布。
+
 ### A7C-001 只装浮层 = 遥控器，画面不变
 
 **状态** `CLOSED`（v0.1.1 修）

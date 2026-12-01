@@ -87,12 +87,42 @@
 
 **0. 前置**（只做一次）
 
+- **这台机上必须已经有开机钩子**（见下一节，最容易踩的坑）
 - Python 3.9+，以及 Sony PMCA 工具链（`zve10_senser.py` / `zve10_common.py`，见 [zv-e10-toolkit](https://github.com/diegobermudez/zv-e10-toolkit)），把它的目录告诉脚本：
   ```bash
   export A7C_TOOLKIT_HOST=/path/to/zv-e10-toolkit     # Windows: $env:A7C_TOOLKIT_HOST="C:\path\to\zv-e10-toolkit"
   ```
 - Windows 还需要给相机装 **libusb** 驱动（Zadig，选 `libusb0`）。
 - 机身必须是 **ILCE-7C / FW 2.00 / `39119_05.2021111501`**。地址是硬编码的，别的固件别装。
+
+## 前置：这台机上必须先有开机钩子 ⚠️
+
+**本仓库不自带开机钩子，只替换 `/setting/zvc/zvc-boot.sh`。** 真正让它在开机时被执行的是 **A6400 Extra-Menu / film runtime 那套**装上去的钩子：
+
+```
+/etc/ld.so.preload            ← 预加载一行
+      └→ /etc/a6400-autoexec.so      ← 由机身自带的 /usr/lib/libAK8975.so 改出来的 .so
+              └→ 开机时执行 /setting/zvc/zvc-boot.sh
+                      └→ insmod zvc_fl4.ko → 装 18 档目录 → 摘旧 loader → 装本 loader
+```
+
+后果很直接：
+
+- 机身上**有**这套钩子（以前装过 A6400 Extra-Menu / ZV-E10-Custom-LUT）→ 本插件装完冷启动即自启
+- 机身上**没有** → 当下能用（RAM 里已注入），但**重启后不会自启**，长按 MENU 无反应
+
+怎么查（插 USB，只读两个文件，不需要终端）：
+
+```bash
+python tools/check_hook.py
+```
+
+它会把 `/etc/ld.so.preload`、`/etc/a6400-autoexec.so`、`/setting/zvc/zvc-boot.sh`、`/tmp/disable_hook` 逐条读出来并给结论；`install.py` 也会在写文件后做同样的检查并打印警告。
+
+没有钩子怎么办，两条路：
+
+1. **装上游那套钩子**：`tools/build_autoexec_hook.py`（用机身 `/usr/lib/libAK8975.so` 生成 `a6400-autoexec.so`）→ 部署时带 `--install-hook` 写入 `/etc/a6400-autoexec.so` 并在 `/etc/ld.so.preload` 加一行。注意 A6400 上 `/etc` 与 `/tmp` 共用 `/dev/nflasha10` 同一 inode，**装完别 `rm /tmp/a6400-autoexec.so`**，会把刚装的钩子一起删掉；写坏 `/etc` 属于「普通重启救不回来」级别。
+2. **每次开机手动跑一次**：`/setting/zvc/zvc-boot.sh`（临时可用，重启后回到没有 look 的状态）。
 
 **1. 装**
 
@@ -107,9 +137,10 @@ python install.py
 | 步骤 | 做什么 | 通过判据 |
 | --- | --- | --- |
 | 1 | 把 8 个文件写进 `/setting/zvc` 并 `sync` | 每个文件都显示 `↑` |
+| 1.5 | 检查机身开机钩子（只读） | 打印钩子是否存在；没有会警告「重启后不自启」 |
 | 2 | `check`：只读自检，不写任何东西 | `code_bytes=416` + 三个硬编码地址全部命中 |
 | 3 | `install`：把 416 B payload 写进 `im.elf` 代码洞 | `INSTALLED ... code_readback=1 hook_readback=1` |
-| 4 | 备份原厂脚本 → 挂开机自启 | 生成 `zvc-boot.sh.bak` |
+| 4 | 备份 `/setting/zvc/zvc-boot.sh` → 放好新版 | 生成 `zvc-boot.sh.bak` |
 
 任何一步判据不符，脚本会**当场停下并说明原因**，不会带着半装状态继续。
 
@@ -181,7 +212,7 @@ USB 连着时相机处于 service mode，实时取景被挂起，LUT 采样根�
 
 按严重度：**P0** 阻断（装不上/装坏）· **P1** 设计限制（RAM-only、需轻触、拔线才见）· **P2** 工程维护 · **P3** 授权。
 
-最需要提前知道的三条：没有救砖通道（A7C-005）、开机自启有过一次整机冻死（A7C-006）、`install.py` 尚未实机端到端验证（A7C-007）。
+最需要提前知道的四条：**仓库不自带开机钩子，干净机身装完不会自启（A7C-000）**、没有救砖通道（A7C-005）、开机自启有过一次整机冻死（A7C-006）、`install.py` 尚未实机端到端验证（A7C-007）。
 
 ## 校验下载完整性
 

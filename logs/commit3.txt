@@ -1,0 +1,3 @@
+﻿[main 0005a6d] docs: README hash and persistence wording for v2.0
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+Updated tag 'v2.0' (was c0806ab)

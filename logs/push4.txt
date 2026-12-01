@@ -1,0 +1,16 @@
+﻿git : To https://github.com/harrisonzhenghanyu-web/a7c-look-picker.git
+所在位置 行:1 字符: 100
++ ... i in 1..5){ git push origin HEAD:refs/heads/v2.0 --force *> logs\push ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (To https://gith...look-picker.git:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   362b7cb..0005a6d  HEAD -> v2.0
+git : To https://github.com/harrisonzhenghanyu-web/a7c-look-picker.git
+所在位置 行:1 字符: 169
++ ... 4.txt 2>&1; git push origin v2.0 --force *>> logs\push4.txt 2>&1; if( ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (To https://gith...look-picker.git:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ + c0806ab...0005a6d v2.0 -> v2.0 (forced update)

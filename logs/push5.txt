@@ -1,0 +1,16 @@
+﻿git : fatal: unable to access 'https://github.com/harrisonzhenghanyu-web/a7c-look-picker.git/': Failed to connect to gi
+thub.com:443 after 21130 ms: Could not connect to server
+所在位置 行:1 字符: 100
++ ... i in 1..5){ git push origin HEAD:refs/heads/v2.0 --force *> logs\push ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (fatal: unable t...nnect to server:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+git : fatal: unable to access 'https://github.com/harrisonzhenghanyu-web/a7c-look-picker.git/': Failed to connect to gi
+thub.com:443 after 21124 ms: Could not connect to server
+所在位置 行:1 字符: 169
++ ... 5.txt 2>&1; git push origin v2.0 --force *>> logs\push5.txt 2>&1; if( ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (fatal: unable t...nnect to server:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
