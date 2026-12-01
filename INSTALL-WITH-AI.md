@@ -32,7 +32,7 @@ harrisonzhenghanyu-web/a7c-look-picker 的 v2.0 版本装进我手上的 ILCE-7C
 - 打印 python 版本（需要 3.9+），确认 git 可用。
 - 确认 WORK 目录：C:\a7c-install（没有就创建）。
 - 检查两个额外依赖，缺了告诉我怎么补，不要自己瞎装：
-  a) Sony PMCA 工具链仓库 https://github.com/diegobermudez/zv-e10-toolkit
+  a) Sony PMCA 工具链仓库 https://github.com/dino2048/zv-e10-toolkit
      克隆后需要设环境变量 A7C_TOOLKIT_HOST 指向它（里面有 zve10_senser.py / zve10_common.py
      / linux\host）。没有它 install.py 无法和相机通信。
   b) Windows 上的相机 USB 驱动：需要用 Zadig 给相机的 USB 设备装 libusb0 驱动。
