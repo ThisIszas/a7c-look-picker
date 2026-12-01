@@ -62,6 +62,7 @@
 | 浮层唤出 / 关闭 / 翻页 / 离开 | ✅ 实机验证（v2.0 三枚通栏按键全部可点） |
 | 左侧竖条 + 右侧实时取景透出 | ✅ 实机验证（v2.0 版式） |
 | 开机自启（自动摘旧 loader → 装本 loader） | ✅ 冷启动验证，日志见 [`docs/evidence/a7c-look-boot.log`](docs/evidence/a7c-look-boot.log) |
+| 自带开机钩子（干净机身也能永久自启） | ✅ 钩子随仓库发布；安装器带备份与读回校验（干净机身复验待做） |
 | 换 `.so` 需要冷启动 | ⚠️ 已知限制（旧实例不会热卸载；且必须拔电池真断电） |
 | 冷启动后要等 30 s–1 min | ⚠️ **必须先等插件装载完**再操作，早按容易整机冻死 |
 | 开机后必须轻触一次屏幕 | ⚠️ 已知限制（loader 只挂在 `dlopen` 钩子上） |
@@ -87,7 +88,6 @@
 
 **0. 前置**（只做一次）
 
-- **这台机上必须已经有开机钩子**（见下一节，最容易踩的坑）
 - Python 3.9+，以及 Sony PMCA 工具链（`zve10_senser.py` / `zve10_common.py`，见 [zv-e10-toolkit](https://github.com/diegobermudez/zv-e10-toolkit)），把它的目录告诉脚本：
   ```bash
   export A7C_TOOLKIT_HOST=/path/to/zv-e10-toolkit     # Windows: $env:A7C_TOOLKIT_HOST="C:\path\to\zv-e10-toolkit"
@@ -95,34 +95,37 @@
 - Windows 还需要给相机装 **libusb** 驱动（Zadig，选 `libusb0`）。
 - 机身必须是 **ILCE-7C / FW 2.00 / `39119_05.2021111501`**。地址是硬编码的，别的固件别装。
 
-## 前置：这台机上必须先有开机钩子 ⚠️
+## 开机钩子：仓库自带，装一次永久生效
 
-**本仓库不自带开机钩子，只替换 `/setting/zvc/zvc-boot.sh`。** 真正让它在开机时被执行的是 **A6400 Extra-Menu / film runtime 那套**装上去的钩子：
+浮层不是只活在内存里——`/setting/zvc/` 里的文件在闪存上，重启不会消失。每次开机把它们重新注入 `im.elf` 的那一步，靠的是开机钩子：
 
 ```
-/etc/ld.so.preload            ← 预加载一行
-      └→ /etc/a6400-autoexec.so      ← 由机身自带的 /usr/lib/libAK8975.so 改出来的 .so
-              └→ 开机时执行 /setting/zvc/zvc-boot.sh
-                      └→ insmod zvc_fl4.ko → 装 18 档目录 → 摘旧 loader → 装本 loader
+/etc/ld.so.preload                 一行：/etc/a6400-autoexec.so
+        └→ /etc/a6400-autoexec.so      ← 仓库里的 boot/hook/a6400-autoexec.so（45,428 B）
+                └→ 开机执行 /setting/zvc/zvc-boot.sh
+                        └→ insmod zvc_fl4.ko → 装 18 档目录 → 摘旧 loader → 装本 loader
 ```
 
-后果很直接：
-
-- 机身上**有**这套钩子（以前装过 A6400 Extra-Menu / ZV-E10-Custom-LUT）→ 本插件装完冷启动即自启
-- 机身上**没有** → 当下能用（RAM 里已注入），但**重启后不会自启**，长按 MENU 无反应
-
-怎么查（插 USB，只读两个文件，不需要终端）：
+**v2.0 起这个钩子直接随仓库发**，`boot/hook/` 里就是从实机读出的原样字节（sha256 `f2fd27f7…`），干净机身装一次即可永久自启，不需要再去别的项目装钩子：
 
 ```bash
-python tools/check_hook.py
+python tools/install_hook_fileonly.py   # 备份 → 写 .so → 写 preload → 逐字节读回校验
+python tools/check_hook.py              # 只读体检：钩子在不在、重启会不会自启
+python tools/remove_hook_fileonly.py    # 回原厂开机行为（清空 preload，可逆）
 ```
 
-它会把 `/etc/ld.so.preload`、`/etc/a6400-autoexec.so`、`/setting/zvc/zvc-boot.sh`、`/tmp/disable_hook` 逐条读出来并给结论；`install.py` 也会在写文件后做同样的检查并打印警告。
+装钩子前后的差别：
 
-没有钩子怎么办，两条路：
+| 机身状态 | 装本插件后 |
+|---|---|
+| 已有钩子（装过 A6400 Extra-Menu / ZV-E10-Custom-LUT） | 冷启动即自启；`install_hook_fileonly.py` 会告诉你"已存在且字节一致" |
+| 干净机身（没有任何钩子） | 装完当下可用；**跑一次 `install_hook_fileonly.py` 后冷启动即自启** |
 
-1. **装上游那套钩子**：`tools/build_autoexec_hook.py`（用机身 `/usr/lib/libAK8975.so` 生成 `a6400-autoexec.so`）→ 部署时带 `--install-hook` 写入 `/etc/a6400-autoexec.so` 并在 `/etc/ld.so.preload` 加一行。注意 A6400 上 `/etc` 与 `/tmp` 共用 `/dev/nflasha10` 同一 inode，**装完别 `rm /tmp/a6400-autoexec.so`**，会把刚装的钩子一起删掉；写坏 `/etc` 属于「普通重启救不回来」级别。
-2. **每次开机手动跑一次**：`/setting/zvc/zvc-boot.sh`（临时可用，重启后回到没有 look 的状态）。
+三条硬注意事项（实机验证过）：
+
+1. **`/etc` 与 `/tmp` 共用 `/dev/nflasha10` 同一个 inode**：`/etc/a6400-autoexec.so` 与 `/tmp/a6400-autoexec.so` 是同一个文件，**绝不要 `rm /tmp/a6400-autoexec.so`**，会把钩子删掉。
+2. **停用请改 preload，不要删 .so**：清空 `/etc/ld.so.preload` 即回到原厂开机，可逆。
+3. **写坏 `/etc` 普通重启救不回来**：安装器因此强制先备份到 `backups/hook/`，写完逐字节读回比对，不一致立刻停。详见 [`boot/hook/README.md`](boot/hook/README.md)。
 
 **1. 装**
 
@@ -151,6 +154,14 @@ python install.py --dry-run       # 只列文件、不连相机
 python install.py --status        # 只读体检（版本/pid/已装文件/模块是否在内存）
 python install.py --no-autostart  # 只装 RAM 版，重启即失效
 ```
+
+**1b. 装开机钩子（让重启后还在）**
+
+```bash
+python tools/install_hook_fileonly.py
+```
+
+写 `/etc/a6400-autoexec.so` + `/etc/ld.so.preload`，带备份与读回校验。机身上已有钩子时它会提示“已存在且字节一致”，照样重写一遍做通路校验。不装这步 = 现在能用，重启即失效。
 
 **2. 激活**
 

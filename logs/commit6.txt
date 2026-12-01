@@ -1,0 +1,24 @@
+﻿[main de2850b] docs+install: make the missing boot hook explicit (A7C-000, tools/check_hook.py)
+ 26 files changed, 537 insertions(+), 3 deletions(-)
+ create mode 100644 logs/add3.txt
+ create mode 100644 logs/add5.txt
+ create mode 100644 logs/add6.txt
+ create mode 100644 logs/commit2.txt
+ create mode 100644 logs/commit3.txt
+ create mode 100644 logs/commit5.txt
+ create mode 100644 logs/distcheck.txt
+ create mode 100644 logs/f7.txt
+ create mode 100644 logs/f8.txt
+ create mode 100644 logs/gitimgs.txt
+ create mode 100644 logs/imgs.txt
+ create mode 100644 logs/mdhit.txt
+ create mode 100644 logs/push3.txt
+ create mode 100644 logs/push4.txt
+ create mode 100644 logs/push5.txt
+ create mode 100644 logs/push6.txt
+ create mode 100644 logs/pyc.txt
+ create mode 100644 logs/remote_readme.txt
+ create mode 100644 logs/resize.txt
+ create mode 100644 logs/rlog.txt
+ create mode 100644 logs/rrev.txt
+ create mode 100644 tools/check_hook.py

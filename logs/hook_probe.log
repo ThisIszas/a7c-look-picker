@@ -1,0 +1,11 @@
+=== /etc/ld.so.preload  (23 B) ===
+/etc/a6400-autoexec.so
+
+=== /etc/ld.so.conf  -> 读不到: Exception Senser file control error 130
+=== /etc/a6400-autoexec.so  (45428 B, sha256 f2fd27f77916933778f0358233d69abac5bcae696a734b2b242e80c255c00fc7) ===
+    saved -> C:\Users\z\Doubao\chats\2026-11-27\new-chat\a7c-look-picker\backups\hook\a6400-autoexec.so
+=== /etc/autoexec.so  -> 读不到: Exception Senser file control error 130
+=== /tmp/a6400-autoexec.so  (45428 B, sha256 f2fd27f77916933778f0358233d69abac5bcae696a734b2b242e80c255c00fc7) ===
+    saved -> C:\Users\z\Doubao\chats\2026-11-27\new-chat\a7c-look-picker\backups\hook\a6400-autoexec.so
+=== /usr/lib/libAK8975.so  (45428 B, sha256 286e684899ecb2806373129c1bf78a7b9f0cd5c8738f4f36e2c63a6fb3abc05c) ===
+=== /setting/zvc/zvc-boot.sh  (1420 B, sha256 67da9d25b29cd16effa4002be2091ec26292ee95ff5705372f69235b75109bee) ===
