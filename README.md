@@ -4,6 +4,8 @@
 
 > 这是 `ZV-E10-Custom-LUT` 的 α7C 移植工程的 UI 侧收尾件。成像侧（`zvc_fl4.ko`，把 LUT 采样挂进 α7C 的取景链路）是前置条件，**已放在 [`vendor/`](vendor/)**，装的时候不需要再去别的项目找。
 > 本仓库解决的是最后一公里：**内核切片已生效，用户却没有入口去选**——Sony 原生菜单（v14→v21）全部证死，改不动，所以改成在 `im.elf` 进程里注入一块自己画的浮层。
+>
+> 给 AI/接手的开发者：先读 [`AI-BRIEF.md`](AI-BRIEF.md)（硬事实、命令、2.1 任务书、已知坑）。
 
 ![状态：实机跑通](https://img.shields.io/badge/%E5%AE%9E%E6%9C%BA-%E8%B7%91%E9%80%9A-brightgreen)
 ![版本：2.0](https://img.shields.io/badge/%E7%89%88%E6%9C%AC-2.0-blue)
