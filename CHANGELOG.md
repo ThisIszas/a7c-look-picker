@@ -41,6 +41,15 @@
 - 新增「开机后请等 30 秒 – 1 分钟」章节：冷启动后约 37 s 才换 loader、装载浮层，这段时间按 MENU / 戳屏幕容易整机冻死；固定节奏改为「等够 → 半按快门 → 轻触一次 → 长按 MENU」。
 - 效果样张回归：`docs/images/demo-family.jpg`（18 档全家福）、`demo-cat-nc.jpg`（用 NC/ClassicNeg 拍的猫）、`demo-incamera.jpg`（v1.0 旧版卡片界面，仅存档），来源为原 README 的 GitHub 附件。
 
+**开机钩子入库（同日，修复 A7C-000）**
+
+- 仓库原本只替换 `/setting/zvc/zvc-boot.sh`，**不自带开机钩子**；干净机身装完重启即失效（另一位用户实测踩到）。链路：`/etc/ld.so.preload` → `/etc/a6400-autoexec.so`（上游 A6400 Extra-Menu 由 `libAK8975.so` 改出）→ 开机执行 `zvc-boot.sh`。
+- 实机读出并入库：`boot/hook/a6400-autoexec.so`（45,428 B，sha256 `f2fd27f77916933778f0358233d69abac5bcae696a734b2b242e80c255c00fc7`）、`boot/hook/ld.so.preload`、`boot/hook/README.md`。
+- 新增工具：`tools/install_hook_fileonly.py`（备份 → 写 `.so` → 写/追加 preload → 逐字节读回校验，不一致即停）、`tools/remove_hook_fileonly.py`（清空/还原 preload，可逆）、`tools/check_hook.py`（只读体检）、`tools/probe_hook.py`（抓钩子当模板）。
+- `install.py` 增加 `check_boot_hook()` 前置检查；README 增「开机钩子：仓库自带，装一次永久生效」与「1b. 装开机钩子」步骤。
+- 实机验证：写 `.so`、写 `.preload` 两条路径读回一致；拔电池冷启动后浮层正常唤出。证据见 `docs/evidence/hook-probe-20261201.log`、`docs/evidence/hook-install-20261201.log`。
+- 硬注意事项：`/etc` 与 `/tmp` 共用 `/dev/nflasha10` 同一 inode（`/etc/a6400-autoexec.so` ≡ `/tmp/a6400-autoexec.so`），**切勿 `rm /tmp/a6400-autoexec.so`**；停用请清空 preload。
+
 ## v1.1 — 2026-11-30（已实机验证）
 
 把浮层从「4×5 卡片」改成对标机身「创意风格」页的竖条布局，让右侧整片留空给实时取景。

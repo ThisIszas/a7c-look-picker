@@ -35,6 +35,7 @@
 | 诊断 | 触摸轨迹写 `/setting/zvc/look-touch.log`（`s/x/y/v/t/b/p`，上限 240 行） |
 | 成像层 | 不变：`zvc_fl4_a7c.ko` 14,252 B + `zvc_all_sel1.elf` 18 档曲线 |
 | 装载 | 不变：`autoexec.sh` → `zvc-boot.sh` → `a7c-look-guard.elf` 写 `im.elf` 代码洞 |
+| 开机钩子 | **随仓库自带**：`boot/hook/a6400-autoexec.so`（45,428 B）+ `/etc/ld.so.preload` 一行；`tools/install_hook_fileonly.py` 备份→写入→读回校验（A7C-000 修复，冷启动复验通过） |
 | 部署 | `tools/deploy_fileonly.py`（FileControl 免终端，写入后 md5 读回校验） |
 
 ### 已修掉的三个实测问题

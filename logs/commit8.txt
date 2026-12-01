@@ -1,0 +1,9 @@
+﻿[main 261f7ec] tools: always rewrite ld.so.preload so the write path is verified too
+ 9 files changed, 98 insertions(+), 10 deletions(-)
+ create mode 100644 backups/hook/a6400-autoexec.so.before-20261201-152119
+ create mode 100644 backups/hook/ld.so.preload.before-20261201-152119
+ create mode 100644 logs/add8.txt
+ create mode 100644 logs/commit7.txt
+ create mode 100644 logs/install_hook.log
+ create mode 100644 logs/install_hook_stdout.txt
+ create mode 100644 logs/push9.txt
