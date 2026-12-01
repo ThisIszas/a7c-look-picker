@@ -21,12 +21,15 @@ harrisonzhenghanyu-web/a7c-look-picker 的 v2.0 版本装进我手上的 ILCE-7C
    这个固件，立刻停止并告诉我，不要“试试看”。
 2. 绝不允许升级/刷写相机官方固件，绝不联网找固件包。
 3. 绝不允许执行 rm /tmp/a6400-autoexec.so —— 它和 /etc/a6400-autoexec.so 是同一个
-   文件（同一个 inode），删了就把开机自启杀掉。
+   文件（同一个 inode），删了就把开机自启杀掉。也绝不允许删 /etc/autoexec.sh
+   （那是钩子 exec 的入口，删了同样等于关掉自启）。
 4. 任何写入动作必须先备份、写完逐字节读回校验；校验不一致立刻停下，不要重试着往下装。
 5. 停用插件的正确方式是清空 /etc/ld.so.preload，不是删 .so 文件。
 6. 不要用相机终端 / 服务模式（setTerminalEnable 这条通道在 α7C 上永久失败），
    一律走仓库里的 FileControl 脚本。
 7. 每一步都要把「做了什么 / 判据是什么 / 结论」告诉我。判据不符就停，不许带病继续。
+8. install.py 里钩子字节的 sha256 必须等于 160971ca…cf2883（/etc 版）。如果仓库里那份
+   是 f2fd27f7…（写死 /tmp 的老版），先跑 python tools/patch_boot_hook.py，不要直接装。
 
 ──────────────────────── 阶段 0：环境自检（不改任何东西）
 - 打印 python 版本（需要 3.9+），确认 git 可用。
@@ -51,23 +54,27 @@ harrisonzhenghanyu-web/a7c-look-picker 的 v2.0 版本装进我手上的 ILCE-7C
   或你跑 python install.py --status 读出来）。对不上就停。
 
 ──────────────────────── 阶段 2：装机（相机已插 USB）
-- 跑 python install.py，读它的四步判据：
+- 跑 python install.py，读它的五步判据：
   1) 8 个文件全部显示 ↑（写入 /setting/zvc 并 sync）
-  1.5) 钩子只读检查结果
-  2) check 通过：code_bytes=416 且三个硬编码地址全命中
-  3) install 成功：出现 INSTALLED ... code_readback=1 hook_readback=1
-  4) zvc-boot.sh 已备份为 zvc-boot.sh.bak
+  2) 钩子三件套写入并读回一致：/etc/a6400-autoexec.so（sha256 160971ca…）、
+     /etc/autoexec.sh、/etc/ld.so.preload 含 /etc/a6400-autoexec.so 一行
+  3) check 通过：code_bytes=416 且三个硬编码地址全命中
+  4) install 成功：出现 INSTALLED ... code_readback=1 hook_readback=1
+  5) zvc-boot.sh 已备份为 zvc-boot.sh.bak
+- 如果第 2 步报“这是不认识的第三方钩子”，不要自己加 --force-hook，先贴给我确认。
 - 任何一步判据不符：立刻停，把原始输出贴给我，分析原因，不要自动重试第二次以上。
 - 注意：每次脚本会话结束，相机 USB 会掉线。要继续下一步，先让我拔插一次 USB 再跑。
-- 完成后：python install.py --status，贴结果（版本 / pid / 已装文件 / 模块是否在内存）。
+- 完成后：python install.py --status，贴结果（版本 / pid / 已装文件 / 钩子三件套 / 上次自启日志）。
 
-──────────────────────── 阶段 3：装开机钩子（这是“重启后不消失”的关键）
-- 跑 python tools/install_hook_fileonly.py
-  （它会：备份 → 写 /etc/a6400-autoexec.so → 写/追加 /etc/ld.so.preload → 逐字节读回校验）
-  - 如果它说“已存在且字节一致”，这是正常的：说明我机身之前装过钩子，它仍会重写一遍做通路验证。
-  - 校验不一致立刻停。
-- 跑 python tools/check_hook.py，贴出四项：preload 内容 / hook 文件在不在 / zvc-boot.sh 在不在
-  / 结论是“重启会自启”还是“不会”。必须是“会自启”，否则不要进阶段 4。
+──────────────────────── 阶段 3：确认开机钩子（这是“重启后不消失”的关键）
+- 正常情况下阶段 2 已经装好了三件套，这一步只做确认，不需要重复写。
+- 跑 python tools/check_hook.py，贴出五项：preload 内容 / hook 在不在且是不是 /etc 版
+  / /etc/autoexec.sh 在不在 / zvc-boot.sh 在不在 / 结论。
+  - 结论必须是“三件套齐全且是 /etc 版，冷启动会自启”，否则不要进阶段 4。
+  - 若它说“钩子是 /tmp 版”（sha256 f2fd27f7…），说明机身里是旧钩子：跑
+    python tools/patch_boot_hook.py 后重跑 python install.py 再复核。
+- 只有阶段 2 用了 --no-autostart、或钩子写入失败时，才单独补：python tools/install_hook_fileonly.py
+  （备份 → 写 .so + autoexec.sh → 合并 preload → 逐字节读回校验）。
 
 ──────────────────────── 阶段 4：冷启动激活（这一步要我来动手，你给指令我照做）
 按顺序指示我，我每做完一步回你一个“好了”，你再给下一步：

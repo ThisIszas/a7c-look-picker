@@ -1,5 +1,79 @@
 # CHANGELOG
 
+## v2.2.1 — 2026-12-01（开机自启收口 · A7C-000）
+
+**为什么做**
+
+社区在**从未装过 A6400 Extra-Menu / film runtime 的干净 ILCE-7C** 上装 v2.0：冷启动 500 秒内 `/setting/zvc/autoexec.log` 零记录，插 USB 约 2 秒后突然冒出两条 `autoexec uptime=511.78/511.79`。根因是钩子里写死 `/tmp/autoexec.sh`——会 exec 的进程（蓝牙子进程、`im.elf`）都跑在 `/etc` 挂载之后、`/tmp` 挂载之前，`access` 失败静默 `return`，整轮开机再没有新进程可挂。
+
+**变更**
+
+- **钩子**：`/tmp/autoexec.sh` → `/etc/autoexec.sh`，16 字节等长替换（`/tmp/autoexec.sh` 与 `/etc/autoexec.sh` 同长），代码零改动；`boot/hook/a6400-autoexec.so` 45,428 B，sha256 `160971cac5b4a12c6c2fae417bfa54a7e394cb87be4e40bf90221f6fcf4f2883`（与社区独立补丁逐字节相同）；原版留档 `boot/hook/upstream/a6400-autoexec.so`（`f2fd27f7…`）。
+- **新增 `/etc/autoexec.sh`**：仓库 `boot/autoexec.sh`，等 `/setting` 就绪（≤30 s）后 `exec` 到 `zvc-boot.sh`。这是原来缺的一环——仓库此前根本没有这个文件。
+- **工具**：新增 `tools/patch_boot_hook.py`（幂等再生成，断言尺寸/唯一命中/目标哈希）；`install.py` 新增「装开机钩子三件套」步（旧版自动识别替换、第三方钩子拒覆盖需 `--force-hook`、机身备份 `/setting/zvc/hook-backup/`、逐字节读回）；`check_hook.py` 增加 `/etc/autoexec.sh` 项与 `/tmp` 版识别。
+- **计时**：`zvc-boot-a7c-look.sh` 的 film-runtime `phase=daemon` 等待加 20 秒观察窗，干净机身不再空等 240 秒（实测空等期间装不上）；装了 film runtime 的机身照旧等满。
+- **文档**：README / `boot/hook/README.md` / `INSTALL-WITH-AI.md` / VERSIONS 全部改为三件套口径；顺带修掉 PMCA 工具链仓库链接（`diegobermudez` → `dino2048`，原链接 404）。
+
+**未做**
+
+- 未在本作者机身复验（这台已装旧钩子，属"替换"路径）；干净机身结论来自社区实测 + 本机 `--status` 逻辑校验。
+- 没有给 community 的"轮询版钩子"（`a7c-boot-poll.c`）单一实现，本版走"改路径 + 补入口"两条最小改动。
+
+## v2.2 — 2026-12-01（跟进上游 default-18-film）
+
+**为什么做**
+
+上游把默认包从 `default-18` 换成了 `default-18-film`，18 款里 9 留 / 2 改名 / 7 移出 / 7 新增，并顺带重训了 FL2、FL3 的曲线。这一版把新清单搬进机身；2.1 的调参页按决定搁置，源码回退到 v2.0。
+
+**变更**
+
+- **清单**：槽 1–18 改为 `FL` `FL2` `FL3` `IN` `PT` `Provia` `Classic Chrome` `Classic Neg.` `Reala Ace` `Nostalgic Neg.` `Acros` `GR Positive Film` `GR Negative Film` `Leica M9 Standard` `Kodak Portra 400` `Kodak Gold 200` `Kodak 2383` `CineStill 800T`；移出 `ST` `NT` `SH` `Astia` `Velvia` `ProNegHi` `ProNegStd`。
+- **数据**：新增 `tools/build_look_elf.py`，直接吃上游 bundle（v1/v2 都认），转成内核要的 2048 包并产出 `zvc_all_sel1.elf`；对旧包重建逐字节复现原文件。
+- **档名**：改为短标识 + 中文注，最宽 65 px（可用 118 px），`▸` 换 ASCII 的老问题不受影响。
+- **回归**：`src/look_menu.c` / `look_menu.h` / `look_ui.c` 回退到 tag `v2.0`，2.1 调参页源码留在 `looks-v2/ui-2.1-backup`。
+
+**产物**
+
+- `vendor/zvc_all_sel1.elf` 40,960 B，sha256 `52db63944b87dd61a1b87a9ad405d62c1f6f9235626f002a9b52dbe688b6e6c4`
+- `dist/a7c-look-ui2.so` 9,364 B，sha256 `94f1feb7a135e0e93917ee55bddeb26978c2403893c0d60619c1d10d0803b418`
+- `vendor/zvc_all_sel1.default-18.elf`（旧包归档，`44cf9514…`）
+- `docs/09-upstream-diff.md`（逐槽对照与格式差异）、`docs/images/look-page-2.2-p{1,2,3}.png`
+
+**未做**
+
+- 没换内核：上游 v2 的 `coef24` 只有新内核读得懂，新内核多一个 `FL24` 钩子点，牵出十几个内部指针要逐个验，留到 2.3。
+- 本轮 FL2/FL3 的色度部分因此还是中性系数，只有曲线与矩阵跟上。
+
+## v2.1 — 2026-12-01（色彩拟合 A 路线）· 已搁置
+
+**为什么做**
+
+「修现有 18 档偏色」原先没有依据。先用 19 张同机位连拍（`u01–u18`→槽 1–18，`u19`→槽 0 原厂基准）做 CIELab 实测，得出两个结论：色相不是主因（18 档平均 |Δa,Δb| 仅 2.8），影调才是——`SH 高调` 黑位 +49.7/255、反差 0.71，`IN 即刻` 黑位 +23.9，`FL 胶片` 整体 +9.1 亮。因为 `FD_ADJ` 没有色相通道，这个结论直接决定了 A 路线可行、B 暂不必做。
+
+**变更**
+
+- **新增调参页**：选档页第 3 页多一行「调参 >」（占用原来重复的「关闭 Look」空行）；点进去是当前档的 6 行参数——对比 / 饱和 / 高光 / 阴影 / 褪色 / 强度。
+- **命中方式**：每行左半屏减、右半屏加（`x < 76` 为减），只看 y 判行，不要求瞄准；按住 420 ms 后每 110 ms 连发，避免 −9…+9 需要点十几次。
+- **即时生效**：每次 ±1 立刻 `write(0x7E5D, packed, slot)`，取景画面同步变化，不需要重刷 `.so`、不需要冷启动。
+- **参数落盘**：抬手/复位时向 `/setting/zvc/look-adj.log` 追加 `slot=N c= s= h= sh= f= st= w=%08X`，上限 300 行；用 `tools/read_one.py` 拉回即可，不必拍屏幕。
+- **空行清理**：第 3 页原先有两个多余的「关闭 Look」（索引 19/20 被当成关闭项），现在只保留真正的关闭项，其余留空。
+- **底栏提示**：第二块改为「先选档再调参」，说明入口的前置条件。
+
+**产物**
+
+- `build/a7c-look-ui2.so` 13,472 B，sha256 `a5ff564a5164b13c7327278a89ef6cd92ed40f5131595329850dee6bd5b6c781`
+- `tools/analyze_look_cast.py` → `docs/look-cast.md` / `docs/look-cast.json`（18 档 × 9 指标）
+- `tools/mock_tune_page.py` → `docs/images/look-tune-2.1-mock.png`、`docs/images/look-picker-p3-2.1-mock.png`
+- `payload.bin` 与 `a7c-look-guard.elf` 逐字节不变（loader 不换）
+- `dist/` 仍为 2.0 发布版，本版为开发件
+
+**未做 / 待实机**
+
+- 实机未验（编写时相机未连接）：调参页命中、连发、日志落盘三处需要在真机上过一遍。
+- 18 档默认仍为中性；把实测偏差换算成的建议值只写进了 `docs/look-cast.md` 作为假设，未烧进代码。
+- 色相偏差若仍不满意，只能走 B（重做 `zvc_all_sel1.elf`）。
+
+
 ## v2.0 — 2026-12-01（已实机验证，发布版）
 
 浮层完成版：分页、通栏按键、原始档名、全简体文案。实机四轮迭代后定版。

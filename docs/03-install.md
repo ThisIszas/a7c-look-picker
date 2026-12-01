@@ -8,7 +8,7 @@
 
 ```bash
 export A7C_TOOLKIT_HOST=/path/to/toolkit/host    # Windows: $env:A7C_TOOLKIT_HOST="C:\path\to\toolkit\host"
-python install.py                                # 传 8 个文件 → check → install → 挂自启
+python install.py                                # 传 8 个文件 + 装钩子三件套 → check → install → 挂自启
 ```
 
 `install.py` 会从 `vendor/` 和 `dist/` 自己取文件，不依赖任何外部下载。它把下面第 1、2 节做的事合成一条，并且每一步都检查输出判据，对不上就中止。常用开关：
@@ -16,8 +16,9 @@ python install.py                                # 传 8 个文件 → check →
 | 开关 | 作用 |
 | --- | --- |
 | `--dry-run` | 只列文件与目标路径，不连相机 |
-| `--status` | 只读体检（内核版本、`im.elf` pid、已装文件、模块是否在内存） |
-| `--no-autostart` | 只做第 1 节，不碰 `zvc-boot.sh` |
+| `--status` | 只读体检（内核版本、`im.elf` pid、已装文件、钩子三件套、上次自启日志） |
+| `--no-autostart` | 只做第 1 节，不写钩子、不碰 `zvc-boot.sh` |
+| `--force-hook` | 机身里是**不认识的第三方**钩子时才用；默认拒绝覆盖 |
 
 ## 0.1 进 service mode
 
@@ -77,9 +78,21 @@ python tools/a7c_lookctl.py shell "chmod 755 /setting/zvc/zvc-boot.sh; sync"
 
 新脚本尾部那个后台子壳会做三件事，顺序不能变：
 
-1. 等 `/tmp_bt/a6400-film-runtime.lock/manifest` 出现 `phase=daemon`（最多 240 s）——让 film 那套先把自己的 loader 装好；
+1. 等 `/tmp_bt/a6400-film-runtime.lock/manifest` 出现 `phase=daemon`（最多 240 s）——让 film 那套先把自己的 loader 装好。**干净机身没有 film runtime：给 20 s 观察窗，还没 marker 就直接接管，不再空等**（v2.2.1 起）。
 2. 用 **film 自己的** `a6400-remove-persist.req` 把它摘掉（`install` 要求 `hook` 处是原厂 12 字节，不摘就永远装不上）；
 3. 装我们的 loader。
+
+### 2.1 钩子三件套（不装 = 重启即失效）
+
+`install.py` 第 2 步会写：
+
+| 机身路径 | 仓库来源 | 说明 |
+| --- | --- | --- |
+| `/etc/a6400-autoexec.so` | `boot/hook/a6400-autoexec.so` | 45,428 B，sha256 `160971ca…`；**入口路径是 `/etc/autoexec.sh`**（不是 `/tmp`，见 A7C-000） |
+| `/etc/autoexec.sh` | `boot/autoexec.sh` | 钩子 exec 的入口；等 `/setting` 就绪（≤30 s）后拉起 `zvc-boot.sh` |
+| `/etc/ld.so.preload` | `boot/hook/ld.so.preload` | 与机身原有行**合并**，不覆盖 |
+
+旧版钩子（`f2fd27f7…`，写死 `/tmp`）会被自动识别并替换；第三方钩子默认拒装。写前备份到机身 `/setting/zvc/hook-backup/`，写后逐字节读回，不一致立即停。
 
 日志写在 `/setting/zvc/a7c-look-boot.log`。正常应当是：
 
@@ -108,7 +121,10 @@ look: swap done uptime=...
 | 冷启动（拔电池 10 s） | RAM 侧全部清空，回到纯原厂行为；落盘文件还在但不生效（loader 只在开机脚本里装） |
 | `touch /tmp/disable_hook` | 开机脚本子壳直接退出；`/tmp` 是 vfat 持久分区，这个开关**跨重启有效** |
 | 换回 `zvc-boot.sh.bak` | 自启这一层彻底恢复原状 |
+| 清空 `/etc/ld.so.preload`（`tools/remove_hook_fileonly.py`） | 钩子不再被加载，回到原厂开机；**可逆**，`.so` 与 `/etc/autoexec.sh` 都还在 |
 | 删 `/setting/zvc/` 下 `a7c-look-*` 五个文件 | 清掉所有痕迹（`sync` 之后生效） |
+
+⚠️ 清理时**不要** `rm /tmp/a6400-autoexec.so`（与 `/etc/a6400-autoexec.so` 同 inode，会一起删掉），也不要删 `/etc/autoexec.sh`（钩子会 exec 不到东西）。
 
 **没有的是「救砖」**：如果写坏了 `im.elf` 或别的地方，α7C 没有已验证的 eMMC 恢复路径。这也是本仓库反复强调「只在 RAM 里动」的原因。
 

@@ -10,7 +10,7 @@
 
 ## P0・阻断级：会让人装不上，或装坏
 
-### A7C-000 仓库原本不自带开机钩子：新机装完不会自启 `FIXED（冷启动复验通过）`
+### A7C-000 仓库原本不自带开机钩子：新机装完不会自启 `FIXED（v2.2.1 收口）`
 
 **现象**：在从未装过 A6400 Extra-Menu / ZV-E10-Custom-LUT 那套的机身上跑完 `install.py`，当下可用（浮层能长按唤出、点选生效），但**冷启动后长按 MENU 无反应**，`/setting/zvc/` 里文件都在、`look-touch.log` 也还是旧的。
 
@@ -35,6 +35,21 @@
 - **冷启动复验通过**：拔 USB → 拔电池 10 s → 开机等 30 s–1 min → 半按快门 → 轻触屏幕 → 长按 MENU 2 s，浮层正常唤出，`钩子 → zvc-boot.sh → loader → 浮层` 全链完整
 
 **仍未验**：在**确实没有钩子**的干净机身上从零走一遍（本机原本就有上游钩子，只能验证"重写/校验"路径，无法验证"首次创建"路径）。
+
+**v2.2.1 补记（2026-12-01）：上面这条"仍未验"被社区实测证伪了一半**
+
+干净 ILCE-7C（FW 2.00）实测：装上 `f2fd27f7…` 那份钩子后，冷启动 500 秒内 `/setting/zvc/autoexec.log` **零记录**；插 USB 约 2 秒后立刻出现 `autoexec uptime=511.78 / 511.79`，10 秒内 `INSTALLED`；`pidof bsa_server=694`（蓝牙开着，排除蓝牙关）。结论：钩子里的路径写死 `/tmp/autoexec.sh`，而会 exec 的进程全都启动在 `/etc` 已挂载、`/tmp` 未挂载的窗口里，`access` 失败即静默 `return`，整轮开机再无新进程可挂 → 干净机身第一轮永远等不到，只有插 USB 新起的进程能"撞"出来。
+
+**v2.2.1 修复**
+
+- `boot/hook/a6400-autoexec.so`：`/tmp/autoexec.sh` → `/etc/autoexec.sh`，16 字节等长替换，尺寸仍 45,428 B，sha256 `160971cac5b4a12c6c2fae417bfa54a7e394cb87be4e40bf90221f6fcf4f2883`（与社区独立补丁逐字节相同，交叉验证）；原版留档 `boot/hook/upstream/a6400-autoexec.so`（`f2fd27f7…`，不装）。
+- **补齐原本完全缺失的一环**：`boot/autoexec.sh` → `/etc/autoexec.sh`（钩子 exec 的入口，等 `/setting` 就绪 ≤30 s 后拉起 `zvc-boot.sh`）。此前 `install.py` 的 8 文件清单与 `dist/` 都没有它，干净机身装完其实缺这一环。
+- `tools/patch_boot_hook.py`：幂等再生成，断言尺寸/唯一命中/目标哈希，不符拒写。
+- `install.py` 第 2 步「装开机钩子三件套」：旧版自动识别替换、第三方钩子拒覆盖（`--force-hook`）、备份到机身 `/setting/zvc/hook-backup/`、逐字节读回。
+- `zvc-boot-a7c-look.sh`：film-runtime 等待加 20 秒观察窗，干净机身不再空等 240 秒。
+- 社区另一条路（`a7c-boot-poll.c` 轮询版钩子）未采纳：本版走"改路径 + 补入口"，改动更小、可回滚。
+
+**遗留**：本作者机身仍是"替换旧钩子"路径，干净机身首次创建路径的最终结论以社区实测为准，本仓库暂无独立复现记录。
 
 ### A7C-001 只装浮层 = 遥控器，画面不变
 

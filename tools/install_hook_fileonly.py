@@ -1,14 +1,21 @@
 """Install the boot hook so the picker survives a cold boot on a CLEAN body.
 
 Why: a7c-look-picker only replaces /setting/zvc/zvc-boot.sh. Something has to
-call it at boot. That something is the A6400/film-runtime hook:
+call it at boot. That something is this three-piece chain (install.py 默认已装):
 
     /etc/ld.so.preload          one line: /etc/a6400-autoexec.so
-            -> /etc/a6400-autoexec.so   (patched copy of /usr/lib/libAK8975.so)
-                    -> runs /setting/zvc/zvc-boot.sh at boot
+            -> /etc/a6400-autoexec.so   (patched boot hook, 45,428 B)
+                    -> exec /etc/autoexec.sh   (repo: boot/autoexec.sh)
+                            -> /setting/zvc/zvc-boot.sh at boot
 
-Bodies that never ran A6400 Extra-Menu have no hook. This script writes it,
-using the exact bytes vendored in boot/hook/ (captured from a working α7C).
+Bodies that never ran A6400 Extra-Menu have no hook. This script writes the
+whole chain, using the exact bytes vendored in boot/hook/ + boot/autoexec.sh.
+
+NOTE the hook must be the /etc variant (sha256 160971ca…). The upstream bytes
+are kept in boot/hook/upstream/ only for provenance: they hardcode
+/tmp/autoexec.sh and on a clean body the hook is never called at all in the
+first 500 s of boot -- see A7C-000. `python tools/patch_boot_hook.py`
+regenerates the /etc variant idempotently.
 
 Safety, in order:
   1. read the current /etc/ld.so.preload and /etc/a6400-autoexec.so first,
@@ -60,8 +67,12 @@ from pmca.commands.usb import senserShellCommand  # noqa: E402
 
 HOOK_LOCAL = ROOT / "boot" / "hook" / "a6400-autoexec.so"
 HOOK_REMOTE = "/etc/a6400-autoexec.so"
+ENTRY_LOCAL = ROOT / "boot" / "autoexec.sh"
+ENTRY_REMOTE = "/etc/autoexec.sh"
 PRELOAD_REMOTE = "/etc/ld.so.preload"
 PRELOAD_LINE = "/etc/a6400-autoexec.so"
+SHA_ETC = "160971cac5b4a12c6c2fae417bfa54a7e394cb87be4e40bf90221f6fcf4f2883"
+SHA_TMP = "f2fd27f77916933778f0358233d69abac5bcae696a734b2b242e80c255c00fc7"
 STAMP = time.strftime("%Y%m%d-%H%M%S")
 
 
@@ -77,7 +88,17 @@ def read(camera, path):
 
 def complete(camera):
     hook_new = HOOK_LOCAL.read_bytes()
-    log(f"hook to install: {len(hook_new)} B sha256 {sha(hook_new)[:16]}…")
+    hsha = sha(hook_new)
+    if hsha == SHA_TMP:
+        log("✗ 仓库里这份钩子还是写死 /tmp 的原版，干净机身必然扑空（A7C-000）")
+        log("  先跑：python tools/patch_boot_hook.py")
+        return
+    if hsha != SHA_ETC:
+        log(f"✗ 钩子 sha256 {hsha[:16]}… 不是预期的 /etc 版，拒绝写入")
+        return
+    entry_new = ENTRY_LOCAL.read_bytes()
+    log(f"hook to install: {len(hook_new)} B sha256 {hsha[:16]}… (entry=/etc/autoexec.sh)")
+    log(f"entry to install: {ENTRY_REMOTE} {len(entry_new)} B sha256 {sha(entry_new)[:16]}…")
 
     log("step 1: read what is on the body now")
     try:
@@ -110,6 +131,14 @@ def complete(camera):
     if sha(back) != sha(hook_new):
         log("  ✗ 读回不一致！立刻停止，别冷启动。")
         log(f"     回滚：python tools/remove_hook_fileonly.py")
+        return
+    log(f"  ✓ 读回 {len(back)} B，sha256 一致")
+
+    log("step 2b: write /etc/autoexec.sh")
+    camera.writeFile(ENTRY_REMOTE, entry_new)
+    back = read(camera, ENTRY_REMOTE)
+    if sha(back) != sha(entry_new):
+        log("  ✗ /etc/autoexec.sh 读回不一致！停。")
         return
     log(f"  ✓ 读回 {len(back)} B，sha256 一致")
 

@@ -4,6 +4,22 @@
 
 ---
 
+## v2.2.1 — 2026-12-01（开机自启收口，A7C-000 关闭）
+
+只动"装一次、永久自启"这条链路，不碰成像与浮层。
+
+| 项 | 内容 |
+|---|---|
+| 钩子路径 | `boot/hook/a6400-autoexec.so` 由 `/tmp/autoexec.sh` 等长替换为 `/etc/autoexec.sh`（16 字节，尺寸仍 45,428 B）→ sha256 `160971cac5b4a12c6c2fae417bfa54a7e394cb87be4e40bf90221f6fcf4f2883`，与社区独立补丁版逐字节相同 |
+| 原版留档 | `boot/hook/upstream/a6400-autoexec.so`（`f2fd27f7…`，仅溯源，不装） |
+| 新增入口 | `boot/autoexec.sh` → 机身 `/etc/autoexec.sh`：等 `/setting` 就绪（≤30 s）后拉起 `zvc-boot.sh` |
+| 幂等生成 | `tools/patch_boot_hook.py` 从 upstream 字节重算，断言尺寸 / 唯一命中 / 目标哈希，不符拒绝写盘 |
+| 安装器 | `install.py` 增加第 2 步「装开机钩子三件套」，含旧版识别、第三方钩子拒覆盖（`--force-hook`）、机身备份到 `/setting/zvc/hook-backup/`、逐字节读回 |
+| 开机脚本 | `zvc-boot-a7c-look.sh` 的 film-runtime 等待加 20 秒观察窗：干净机身不再空等 240 秒，装了 film runtime 的机身行为不变 |
+| 体检 | `tools/check_hook.py` 增加 `/etc/autoexec.sh` 项，并区分 `/etc` 版与 `/tmp` 版钩子 |
+
+---
+
 ## v1.0 — 2026-11-30（当前，已实机跑通）
 
 | 项 | 内容 |
@@ -35,7 +51,7 @@
 | 诊断 | 触摸轨迹写 `/setting/zvc/look-touch.log`（`s/x/y/v/t/b/p`，上限 240 行） |
 | 成像层 | 不变：`zvc_fl4_a7c.ko` 14,252 B + `zvc_all_sel1.elf` 18 档曲线 |
 | 装载 | 不变：`autoexec.sh` → `zvc-boot.sh` → `a7c-look-guard.elf` 写 `im.elf` 代码洞 |
-| 开机钩子 | **随仓库自带**：`boot/hook/a6400-autoexec.so`（45,428 B）+ `/etc/ld.so.preload` 一行；`tools/install_hook_fileonly.py` 备份→写入→读回校验（A7C-000 修复，冷启动复验通过） |
+| 开机钩子 | **随仓库自带三件套**：`boot/hook/a6400-autoexec.so`（45,428 B，`/etc` 路径版 `160971ca…`）+ `boot/autoexec.sh` → `/etc/autoexec.sh` + `/etc/ld.so.preload` 一行；`install.py` 一次写全（备份→写入→读回校验） |
 | 部署 | `tools/deploy_fileonly.py`（FileControl 免终端，写入后 md5 读回校验） |
 
 ### 已修掉的三个实测问题

@@ -16,7 +16,7 @@
 | ① 成像 | `vendor/zvc_fl4.ko`（14,252 B）+ `vendor/zvc_all_sel1.elf` | 把 LUT 采样挂进取景链路、开机灌 18 档曲线 |
 | ② 浮层 | `dist/a7c-look-ui2.so` / `build/a7c-look-ui2.so` | 画左栏、把槽号与调整字写进内核 |
 | ③ 注入 | `vendor/a7c-look-guard.elf`（17,468 B） | 把 ② 塞进 `im.elf` 的 `dlopen` 桩（改的是 RAM，不改固件镜像） |
-| ④ 开机 | `boot/hook/a6400-autoexec.so` + `/etc/ld.so.preload` | 开机拉起 `/setting/zvc/zvc-boot.sh`，再把 ③ 装进去 |
+| ④ 开机 | `boot/hook/a6400-autoexec.so`（`/etc` 版 `160971ca…`）+ `boot/autoexec.sh` + `/etc/ld.so.preload` | 钩子 exec `/etc/autoexec.sh` → 拉起 `/setting/zvc/zvc-boot.sh` → 把 ③ 装进去。**钩子里路径写死 `/etc/autoexec.sh`，不是 `/tmp`**（v2.2.1 改，见 A7C-000） |
 
 ---
 
@@ -27,7 +27,7 @@
 - 浮层状态在 `/tmp_bt`（内存盘），持久件在 `/setting/zvc`（闪存）。**换 `.so` 或换曲线都必须拔电池 10 s 真断电**，只拨电源开关不复位 SoC。
 - 开机后约 37 s 才轮到 boot 脚本换 loader；**冷启动后要等 30 s–1 min 再操作**，早按 MENU / 猛戳屏幕会把整机冻死（发生过一次）。
 - 触摸面板首次响应需**半按快门**激活；loader 只在 `dlopen` 时点火，所以开机后要**轻触屏幕一次**，再长按 MENU 2 s。
-- `/etc` 与 `/tmp` 共用 `/dev/nflasha10` 同一 inode：`/etc/a6400-autoexec.so` ≡ `/tmp/a6400-autoexec.so`。**绝不要 `rm /tmp/a6400-autoexec.so`。** 停用钩子请清空 `/etc/ld.so.preload`（`tools/remove_hook_fileonly.py`）。
+- `/etc` 与 `/tmp` 共用 `/dev/nflasha10` 同一 inode：`/etc/a6400-autoexec.so` ≡ `/tmp/a6400-autoexec.so`。**绝不要 `rm /tmp/a6400-autoexec.so`。** 停用钩子请清空 `/etc/ld.so.preload`（`tools/remove_hook_fileonly.py`）。`/etc/autoexec.sh` 是普通文件、**不在这个同 inode 里**，删了同样是关掉自启。
 - 插着 USB 时相机处于 service mode，取景被挂起，**看不到颜色变化**；点选是生效的，拔线才显。
 - `setTerminalEnable`（ProductInfo 17 B 包）在本机永远失败，**不要再用终端/服务 shell 路线**，一律走 FileControl。
 
@@ -48,7 +48,8 @@ cd C:\Users\z\Doubao\chats\2026-11-27\new-chat\a7c-look-picker
 | 部署 `.so` | `python tools\deploy_fileonly.py`（备份→写→md5 读回 MATCH） |
 | 回滚 `.so` | `python tools\restore_fileonly.py backups\<文件>` |
 | 读机上任意文件 | `python tools\read_one.py /setting/zvc/look-adj.log`（全文落 `logs/read_file.log`） |
-| 装/停开机钩子 | `python tools\install_hook_fileonly.py` / `remove_hook_fileonly.py` |
+| 装/停开机钩子 | `python tools\install_hook_fileonly.py` / `remove_hook_fileonly.py`（`install.py` 默认已装三件套） |
+| 重生成钩子字节 | `python tools\patch_boot_hook.py`（`/tmp`→`/etc` 等长替换，断言 45,428 B 与 `160971ca…`） |
 | 体检钩子 | `python tools\check_hook.py` |
 | 判是否真冷启动 | `python tools\inspect_files.py`（比 `/setting/zvc` 与 `/tmp_bt` 的 md5 + boot 日志末尾） |
 | 看 18 档实拍偏差 | `python tools\analyze_look_cast.py`（→ `docs/look-cast.md` / `.json`） |
@@ -66,7 +67,7 @@ Python 解释器用 `C:\Users\z\a7c-work\zv-e10-toolkit-main\linux\.venv\Scripts
 - 浮层 `build/a7c-look-ui2.so`：9,364 B，sha256 `d3e047ef44203a19d83d5b2a3ca2f48e048a20e136ef587efdd5d94ccfa11d93`，md5 `8cfa59b3430629c65e2c95a7e05c3540`（机上读回一致）。
 - 版面：屏幕 640×480；左栏 `STRIP_X1=152`、`STRIP_Y0=8`、`STRIP_STEP=42`、`STRIP_CELL_H=38`；每页 7 行、共 3 页（15 档 + `关闭 Look`）；通栏「上一页 `y 302–344`」「下一页 `y 348–390`」「离开 `y 396–474`」，命中只看 y；标题「创意 LOOK」在 `y 8`、橙横线 `y 40`、分割线 `y 76`、档名 `y 50`；底栏三块提示 `x 172/302/448`、`y 450`。
 - 档名按上游原始标识：`ST 标准` `PT 人像` `NT 中性` `FL 胶片` `FL2` `FL3` `IN 即刻` `SH 高调` `ClassicChrome` `ClassicNeg` `NostalgicNeg` `Astia` `Velvia` `ProNegHi` `ProNegStd` `Provia` `GR_Positive` `GR_Negative`。
-- 开机钩子随仓库自带（`boot/hook/`），A7C-000 已结案（本机复验；真正零钩子机身仍待验）。
+- 开机钩子随仓库自带（`boot/hook/` + `boot/autoexec.sh`），A7C-000 于 v2.2.1 收口：钩子路径 `/tmp/autoexec.sh` → `/etc/autoexec.sh`（16 字节等长替换，sha256 `160971ca…`，与社区补丁逐字节相同），并补齐原本缺失的 `/etc/autoexec.sh`。零钩子机身结论来自社区实测，本机只验过"替换旧钩子"路径。
 - 诊断日志：`/setting/zvc/look-touch.log`（`s= x= y= v= t= b= p=`，上限 240 行）。
 
 ### 4.2 v2.1（**代码已在工作树写完，尚未提交、尚未实机验证**）

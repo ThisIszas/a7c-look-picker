@@ -64,7 +64,7 @@
 | 浮层唤出 / 关闭 / 翻页 / 离开 | ✅ 实机验证（v2.0 三枚通栏按键全部可点） |
 | 左侧竖条 + 右侧实时取景透出 | ✅ 实机验证（v2.0 版式） |
 | 开机自启（自动摘旧 loader → 装本 loader） | ✅ 冷启动验证，日志见 [`docs/evidence/a7c-look-boot.log`](docs/evidence/a7c-look-boot.log) |
-| 自带开机钩子（干净机身也能永久自启） | ✅ 钩子随仓库发布；写 `.so` / 写 `.preload` 两条路径实机读回一致，冷启动复验通过 |
+| 自带开机钩子（干净机身也能永久自启） | ✅ `install.py` 写 `/etc` 三件套（钩子 + `autoexec.sh` + preload 一行），逐字节读回校验；社区在干净 ILCE-7C 上冷启动复验通过（见 A7C-000） |
 | 换 `.so` 需要冷启动 | ⚠️ 已知限制（旧实例不会热卸载；且必须拔电池真断电） |
 | 冷启动后要等 30 s–1 min | ⚠️ **必须先等插件装载完**再操作，早按容易整机冻死 |
 | 开机后必须轻触一次屏幕 | ⚠️ 已知限制（loader 只挂在 `dlopen` 钩子上） |
@@ -104,32 +104,60 @@
 浮层不是只活在内存里——`/setting/zvc/` 里的文件在闪存上，重启不会消失。每次开机把它们重新注入 `im.elf` 的那一步，靠的是开机钩子：
 
 ```
-/etc/ld.so.preload                 一行：/etc/a6400-autoexec.so
-        └→ /etc/a6400-autoexec.so      ← 仓库里的 boot/hook/a6400-autoexec.so（45,428 B）
-                └→ 开机执行 /setting/zvc/zvc-boot.sh
-                        └→ insmod zvc_fl4.ko → 装 18 档目录 → 摘旧 loader → 装本 loader
+/etc/ld.so.preload                  一行：/etc/a6400-autoexec.so
+        └→ /etc/a6400-autoexec.so   ← 仓库里的 boot/hook/a6400-autoexec.so（45,428 B）
+                └→ exec /etc/autoexec.sh   ← 仓库里的 boot/autoexec.sh
+                        └→ /setting/zvc/zvc-boot.sh
+                                └→ insmod zvc_fl4.ko → 装 18 档目录 → 摘旧 loader → 装本 loader
 ```
 
-**v2.0 起这个钩子直接随仓库发**，`boot/hook/` 里就是从实机读出的原样字节（sha256 `f2fd27f7…`），干净机身装一次即可永久自启，不需要再去别的项目装钩子：
+**三件套都由 `install.py` 一次写完**，不需要再跑别的脚本，也不需要去 A6400 / film runtime 那边装钩子：
 
 ```bash
-python tools/install_hook_fileonly.py   # 备份 → 写 .so → 写 preload → 逐字节读回校验
-python tools/check_hook.py              # 只读体检：钩子在不在、重启会不会自启
-python tools/remove_hook_fileonly.py    # 回原厂开机行为（清空 preload，可逆）
+python install.py                       # 传文件 + 装钩子 + 自检 + 装 loader + 挂自启
+python install.py --status              # 只读体检：三件套在不在、上次开机有没有 swap done
+python install.py --no-autostart        # 只装 RAM 版（重启即失效）
 ```
+
+### 为什么钩子里写的是 `/etc/autoexec.sh` 而不是 `/tmp/autoexec.sh`（A7C-000）
+
+早期发布的钩子把入口路径写死在 `/tmp/autoexec.sh`。干净机身实测：
+
+- 冷启动 500 秒内 `/setting/zvc/autoexec.log` **零记录** —— 钩子的构造器根本没被调用；
+- 插上 USB 约 2 秒后，日志里立刻出现两条 `autoexec uptime=511.78 / 511.79`。
+
+原因是挂载顺序：会 exec 的进程（蓝牙子进程、`im.elf`）全都启动在 `/etc` 挂载之后、`/tmp` 挂载之前，钩子 `access("/tmp/autoexec.sh")` 失败就直接静默 `return`，之后整轮开机再没有新进程 exec，永远等不到第二次机会。插 USB 会新起一个进程，才把它"撞"出来。
+
+`/etc` 与 `/tmp` 在 α7C 上共用 `/dev/nflasha10` 同一个 inode，但 `/etc` 先挂载——所以把钩子里的 16 字节路径改成 `/etc/autoexec.sh`（`/tmp/autoexec.sh` 与 `/etc/autoexec.sh` 同为 16 字符，等长替换，代码零改动），再把入口脚本放到 `/etc/autoexec.sh`，干净机身就能第一轮开机自启。
+
+| 文件 | 大小 | sha256 |
+|---|---|---|
+| `boot/hook/upstream/a6400-autoexec.so`（原版，写死 `/tmp`，仅作溯源） | 45,428 B | `f2fd27f7…c00fc7` |
+| `boot/hook/a6400-autoexec.so`（**发布版**，`/etc` 路径） | 45,428 B | `160971ca…cf2883` |
+| `boot/autoexec.sh`（落到 `/etc/autoexec.sh`） | 1.2 KB | 每次看 `git log` 最新提交 |
+| `boot/hook/ld.so.preload`（单行模板，安装时与机身原有行合并） | 23 B | — |
+
+两个哈希值不是猜的：`160971ca…` 与社区在干净机身上独立做出的补丁版**逐字节相同**，`python tools/patch_boot_hook.py` 会断言这一点（不匹配就拒绝写盘）。
 
 装钩子前后的差别：
 
 | 机身状态 | 装本插件后 |
 |---|---|
-| 已有钩子（装过 A6400 Extra-Menu / ZV-E10-Custom-LUT） | 冷启动即自启；`install_hook_fileonly.py` 会告诉你"已存在且字节一致" |
-| 干净机身（没有任何钩子） | 装完当下可用；**跑一次 `install_hook_fileonly.py` 后冷启动即自启** |
+| 已有钩子（装过 A6400 Extra-Menu / ZV-E10-Custom-LUT） | 冷启动即自启；`install.py` 会保留它原有的 `/etc/ld.so.preload` 其他行 |
+| 干净机身（没有任何钩子） | `install.py` 直接写三件套，拔电池冷启动即自启（社区已复验） |
+| 机身里是**旧版**钩子（sha256 `f2fd27f7…`） | 自动识别并替换成 `/etc` 版，替换前先备份到 `/setting/zvc/hook-backup/` |
+| 机身里是**别的**第三方钩子 | 默认拒绝覆盖，报 `--force-hook` 后才会替换（先备份） |
 
-三条硬注意事项（实机验证过）：
+四条硬注意事项（实机验证过）：
 
 1. **`/etc` 与 `/tmp` 共用 `/dev/nflasha10` 同一个 inode**：`/etc/a6400-autoexec.so` 与 `/tmp/a6400-autoexec.so` 是同一个文件，**绝不要 `rm /tmp/a6400-autoexec.so`**，会把钩子删掉。
-2. **停用请改 preload，不要删 .so**：清空 `/etc/ld.so.preload` 即回到原厂开机，可逆。
-3. **写坏 `/etc` 普通重启救不回来**：安装器因此强制先备份到 `backups/hook/`，写完逐字节读回比对，不一致立刻停。详见 [`boot/hook/README.md`](boot/hook/README.md)。
+2. **`/etc/autoexec.sh` 不在这个同 inode 里**（它是普通文件），但它一旦被删，钩子就 exec 不到东西 → 开机不再自启。清理时别顺手删它。
+3. **停用请改 preload，不要删 .so**：清空 `/etc/ld.so.preload` 即回到原厂开机，可逆。
+4. **写坏 `/etc` 普通重启救不回来**：安装器因此强制先备份到机身 `/setting/zvc/hook-backup/`，写完逐字节读回比对，不一致立刻停。详见 [`boot/hook/README.md`](boot/hook/README.md)。
+
+### 干净机身上那个 240 秒空等
+
+`zvc-boot.sh` 原来无条件等 `a6400-film-runtime.lock/manifest` 出现 `phase=daemon`，最多 240 秒——干净机身上 film runtime 根本不存在，就是纯空等（实测改到 5 秒才装得上）。现在给了 20 秒观察窗：20 秒内看不到 film runtime 的 marker，就直接接管，不再空等；装了 film runtime 的机身行为不变（照旧等满 240 秒）。
 
 **1. 装**
 
@@ -139,15 +167,15 @@ python tools/remove_hook_fileonly.py    # 回原厂开机行为（清空 preload
 python install.py
 ```
 
-它按顺序做四件事，每步都会打印判据：
+它按顺序做五步，每步都会打印判据：
 
-| 步骤 | 做什么 | 通过判据 |
+| 步骤 | 做什么 | 判据 |
 | --- | --- | --- |
-| 1 | 把 8 个文件写进 `/setting/zvc` 并 `sync` | 每个文件都显示 `↑` |
-| 1.5 | 检查机身开机钩子（只读） | 打印钩子是否存在；没有会警告「重启后不自启」 |
-| 2 | `check`：只读自检，不写任何东西 | `code_bytes=416` + 三个硬编码地址全部命中 |
-| 3 | `install`：把 416 B payload 写进 `im.elf` 代码洞 | `INSTALLED ... code_readback=1 hook_readback=1` |
-| 4 | 备份 `/setting/zvc/zvc-boot.sh` → 放好新版 | 生成 `zvc-boot.sh.bak` |
+| 1 | 传 8 个文件到 `/setting/zvc` | 8/8 落地并 `chmod 755` |
+| 2 | 装开机钩子三件套 | 钩子 sha256 读回等于 `160971ca…cf2883`；`/etc/autoexec.sh` 读回一致；preload 含目标行 |
+| 3 | `check`：只读自检，不写任何东西 | `code_bytes=416` + 三个硬编码地址全部命中 |
+| 4 | `install`：把 416 B payload 写进 `im.elf` 代码洞 | `INSTALLED ... code_readback=1 hook_readback=1` |
+| 5 | 备份 `/setting/zvc/zvc-boot.sh` → 放好新版 | 生成 `zvc-boot.sh.bak` |
 
 任何一步判据不符，脚本会**当场停下并说明原因**，不会带着半装状态继续。
 
@@ -155,17 +183,20 @@ python install.py
 
 ```bash
 python install.py --dry-run       # 只列文件、不连相机
-python install.py --status        # 只读体检（版本/pid/已装文件/模块是否在内存）
+python install.py --status        # 只读体检（版本/pid/已装文件/钩子三件套/上次自启日志）
 python install.py --no-autostart  # 只装 RAM 版，重启即失效
 ```
 
-**1b. 装开机钩子（让重启后还在）**
+**1b. 单独装开机钩子（可选）**
+
+`install.py` 默认已经装好了。只想补钩子、不动 loader 时：
 
 ```bash
-python tools/install_hook_fileonly.py
+python tools/install_hook_fileonly.py   # 备份 → 写 .so + autoexec.sh → 合并 preload → 读回校验
+python tools/check_hook.py              # 只读体检：钩子在不在、重启会不会自启
+python tools/patch_boot_hook.py         # 从原版字节重新生成 /etc 路径的钩子（幂等）
+python tools/remove_hook_fileonly.py    # 回原厂开机行为（清空 preload，可逆）
 ```
-
-写 `/etc/a6400-autoexec.so` + `/etc/ld.so.preload`，带备份与读回校验。机身上已有钩子时它会提示“已存在且字节一致”，照样重写一遍做通路校验。不装这步 = 现在能用，重启即失效。
 
 **2. 激活**
 
@@ -200,9 +231,9 @@ USB 连着时相机处于 service mode，实时取景被挂起，LUT 采样根�
 ## 目录
 
 ```
-├─ install.py  一键安装（传文件 → 自检 → 装 loader → 挂自启）
+├─ install.py  一键安装（传文件 → 装钩子 → 自检 → 装 loader → 挂自启）
 ├─ src/        浮层与逻辑源码、payload 源码、构建脚本
-├─ boot/       zvc-boot.sh（含 loader 交换子壳）、原厂脚本备份
+├─ boot/       zvc-boot.sh（含 loader 交换子壳）、autoexec.sh、hook/（钩子与补丁工具）、原厂脚本备份
 ├─ tools/      相机侧控制 CLI、req 生成器、产物校验
 ├─ dist/       可直接部署的产物 + 哈希
 ├─ vendor/     安装必需的预编译件：zvc_fl4.ko、zvc_all_sel1.elf、a7c-look-guard.elf
@@ -227,7 +258,7 @@ USB 连着时相机处于 service mode，实时取景被挂起，LUT 采样根�
 
 按严重度：**P0** 阻断（装不上/装坏）· **P1** 设计限制（RAM-only、需轻触、拔线才见）· **P2** 工程维护 · **P3** 授权。
 
-最需要提前知道的四条：**仓库不自带开机钩子，干净机身装完不会自启（A7C-000）**、没有救砖通道（A7C-005）、开机自启有过一次整机冻死（A7C-006）、`install.py` 尚未实机端到端验证（A7C-007）。
+最需要提前知道的四条：**没有救砖通道（A7C-005）**、开机自启有过一次整机冻死（A7C-006）、`install.py` 尚未在本作者机身上实机端到端验证（A7C-007）、干净的 V2.00 机身第一次装必须拔电池冷启动才算真正落地。钩子相关的 A7C-000 已在本版关闭（见上文「开机钩子」）。
 
 ## 校验下载完整性
 
@@ -237,9 +268,10 @@ cc8bc5de7c0db6a613d11c8b2556f6ad621f3a865814607bc5153db853649963  vendor/zvc_fl4
 32437212723e892abbeb5e04fca09b8dee4c0da10f1eeaa94143057fff30adf4  vendor/a7c-look-guard.elf
 d3e047ef44203a19d83d5b2a3ca2f48e048a20e136ef587efdd5d94ccfa11d93  dist/a7c-look-ui2.so
 4f6d1149170cad8e15d7ade4d1658622af2e396c492861c02edd746661e26fa3  dist/payload.bin
+160971cac5b4a12c6c2fae417bfa54a7e394cb87be4e40bf90221f6fcf4f2883  boot/hook/a6400-autoexec.so
 ```
 
-`python tools/verify_dist.py` 会自己核 `dist/`；`python install.py --dry-run` 会列出全部 8 个待装文件的大小。
+`python tools/verify_dist.py` 会自己核 `dist/`；`python install.py --dry-run` 会列出全部 8 个待装文件 + 钩子三件套的大小。
 
 ⚠️ GitHub 网页「Add files via upload」会**压平目录**——请用 `git clone`、或下载 ZIP 解压，不要在网页上逐个拖文件。仓库根目录应该同时有 `install.py`、`README.md` 和 `src/ dist/ vendor/ boot/ tools/ docs/` 这几个目录。
 
