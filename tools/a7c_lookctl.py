@@ -44,6 +44,9 @@ if HOST:
 import zve10_senser  # noqa: E402
 import zve10_common as common  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from camera_bytes import normalize_for_camera  # noqa: E402
+
 
 class Camera:
     def __init__(self):
@@ -77,7 +80,10 @@ class Camera:
         return (out.get("output") or "").strip()
 
     def put(self, local: Path, dest: str):
-        self._camera.writeFile(dest, Path(local).read_bytes())
+        data, changed = normalize_for_camera(Path(local).read_bytes(), dest)
+        if changed:
+            print("note: normalized line endings to LF for", dest, flush=True)
+        self._camera.writeFile(dest, data)
 
     def get(self, remote: str, local: Path):
         local.parent.mkdir(parents=True, exist_ok=True)

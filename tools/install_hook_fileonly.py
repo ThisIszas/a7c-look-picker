@@ -64,6 +64,7 @@ if HOST not in sys.path:
     sys.path.insert(0, HOST)
 
 from pmca.commands.usb import senserShellCommand  # noqa: E402
+from camera_bytes import normalize_for_camera  # noqa: E402
 
 HOOK_LOCAL = ROOT / "boot" / "hook" / "a6400-autoexec.so"
 HOOK_REMOTE = "/etc/a6400-autoexec.so"
@@ -96,9 +97,11 @@ def complete(camera):
     if hsha != SHA_ETC:
         log(f"✗ 钩子 sha256 {hsha[:16]}… 不是预期的 /etc 版，拒绝写入")
         return
-    entry_new = ENTRY_LOCAL.read_bytes()
+    entry_raw = ENTRY_LOCAL.read_bytes()
+    entry_new, entry_normalized = normalize_for_camera(entry_raw, ENTRY_REMOTE)
     log(f"hook to install: {len(hook_new)} B sha256 {hsha[:16]}… (entry=/etc/autoexec.sh)")
-    log(f"entry to install: {ENTRY_REMOTE} {len(entry_new)} B sha256 {sha(entry_new)[:16]}…")
+    log(f"entry to install: {ENTRY_REMOTE} {len(entry_new)} B sha256 {sha(entry_new)[:16]}…"
+        + ("（已规范化为 LF）" if entry_normalized else ""))
 
     log("step 1: read what is on the body now")
     try:

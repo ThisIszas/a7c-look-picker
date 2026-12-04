@@ -1,0 +1,10 @@
+# Shell scripts run on the camera's busybox ash and must always use LF.
+# This overrides core.autocrlf so a Windows checkout never produces CRLF,
+# which otherwise makes ash fail with "syntax error: bad fd number".
+*.sh text eol=lf
+
+# Binary artifacts must never have line endings rewritten.
+*.so binary
+*.elf binary
+*.ko binary
+*.req binary
